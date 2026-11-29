@@ -508,28 +508,21 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		sub := forwardSub
-		for {
-			err := eventBus.ForwardSubscription(
-				runCtx,
-				sub,
-				func(sendCtx context.Context, event events.Event) error {
-					return forwardEventToPeers(sendCtx, registry, c.ID, event, c)
-				},
-			)
-			if runCtx.Err() != nil {
-				return
-			}
-			if err != nil {
-				log.Printf("event forwarding failed; restarting subscription: %v", err)
-			}
-			sub, err = eventBus.Subscribe("file.added")
-			if err != nil {
-				if runCtx.Err() == nil {
-					log.Printf("event forwarding subscription stopped: %v", err)
-				}
-				return
-			}
+		err := eventBus.ForwardSubscriptionWithDropHandler(
+			runCtx,
+			forwardSub,
+			func(sendCtx context.Context, event events.Event) error {
+				return forwardEventToPeers(sendCtx, registry, c.ID, event, c)
+			},
+			func(event events.Event, deliveryErr error) {
+				log.Printf(
+					"event forwarding dropped id=%s origin=%s name=%s: %v",
+					event.ID, event.Origin, event.Name, deliveryErr,
+				)
+			},
+		)
+		if err != nil && runCtx.Err() == nil {
+			log.Printf("event forwarding worker stopped: %v", err)
 		}
 	}()
 

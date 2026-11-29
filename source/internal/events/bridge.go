@@ -34,10 +34,36 @@ func (b *Bus) Forward(
 }
 
 // ForwardSubscription forwards events from an existing subscription.
+// It returns an error when an event cannot be forwarded after bounded retries.
 func (b *Bus) ForwardSubscription(
 	ctx context.Context,
 	sub *Subscription,
 	send func(context.Context, Event) error,
+) error {
+	return b.forwardSubscription(ctx, sub, send, nil)
+}
+
+// ForwardSubscriptionWithDropHandler continues after an event exhausts
+// its retries. The handler receives the event and its final delivery error.
+// The failed event is dropped; later queued events are still processed.
+func (b *Bus) ForwardSubscriptionWithDropHandler(
+	ctx context.Context,
+	sub *Subscription,
+	send func(context.Context, Event) error,
+	onDrop func(Event, error),
+) error {
+	if onDrop == nil {
+		return errors.New("forward drop handler is nil")
+	}
+
+	return b.forwardSubscription(ctx, sub, send, onDrop)
+}
+
+func (b *Bus) forwardSubscription(
+	ctx context.Context,
+	sub *Subscription,
+	send func(context.Context, Event) error,
+	onDrop func(Event, error),
 ) error {
 	if ctx == nil {
 		return errors.New("forward context is nil")
@@ -82,12 +108,18 @@ func (b *Bus) ForwardSubscription(
 			}
 
 			if sendErr != nil {
-				return fmt.Errorf(
+				deliveryErr := fmt.Errorf(
 					"forward event %q failed after %d attempts: %w",
 					event.ID,
 					forwardMaxAttempts,
 					sendErr,
 				)
+
+				if onDrop == nil {
+					return deliveryErr
+				}
+
+				onDrop(event, deliveryErr)
 			}
 		}
 	}

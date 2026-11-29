@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -30,26 +31,37 @@ func forwardEventToPeers(
 		return fmt.Errorf("peer registry is nil")
 	}
 
+	// Only the originating node forwards an event.
+	// Received peer announcements must not be rebroadcast.
+	if event.Origin != nodeID {
+		return nil
+	}
+
 	body, err := json.Marshal(event)
 	if err != nil {
 		return fmt.Errorf("encode event: %w", err)
 	}
 
+	var failures []error
+
 	for _, peer := range registry.Snapshot() {
+		if err := ctx.Err(); err != nil {
+			failures = append(failures, err)
+			break
+		}
+
 		// Do not send an event back to this node.
 		if peer.ID == nodeID {
 			continue
 		}
 
-		// Check the peer details before using its address.
 		if err := peer.Validate(); err != nil {
-			return fmt.Errorf("invalid peer %s: %w", peer.ID, err)
+			failures = append(failures, fmt.Errorf("invalid peer %s: %w", peer.ID, err))
+			continue
 		}
 
 		targetURL := "http://" + peer.HTTPAddress + "/v1/events"
-		client := &http.Client{
-			Timeout: 2 * time.Second,
-		}
+		client := &http.Client{Timeout: 2 * time.Second}
 
 		var transport *http.Transport
 		if c.SecurityMode == "required" {
@@ -60,7 +72,8 @@ func forwardEventToPeers(
 				peer.ID,
 			)
 			if err != nil {
-				return fmt.Errorf("configure TLS for peer %s: %w", peer.ID, err)
+				failures = append(failures, fmt.Errorf("configure TLS for peer %s: %w", peer.ID, err))
+				continue
 			}
 
 			transport = &http.Transport{TLSClientConfig: tlsConfig}
@@ -78,7 +91,8 @@ func forwardEventToPeers(
 			if transport != nil {
 				transport.CloseIdleConnections()
 			}
-			return fmt.Errorf("create event request for peer %s: %w", peer.ID, err)
+			failures = append(failures, fmt.Errorf("create event request for peer %s: %w", peer.ID, err))
+			continue
 		}
 
 		req.Header.Set("Content-Type", "application/json")
@@ -88,7 +102,8 @@ func forwardEventToPeers(
 			if transport != nil {
 				transport.CloseIdleConnections()
 			}
-			return fmt.Errorf("send event to peer %s: %w", peer.ID, err)
+			failures = append(failures, fmt.Errorf("send event to peer %s: %w", peer.ID, err))
+			continue
 		}
 
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
@@ -99,13 +114,13 @@ func forwardEventToPeers(
 
 		if resp.StatusCode != http.StatusAccepted &&
 			resp.StatusCode != http.StatusOK {
-			return fmt.Errorf(
+			failures = append(failures, fmt.Errorf(
 				"peer %s rejected event with HTTP %d",
 				peer.ID,
 				resp.StatusCode,
-			)
+			))
 		}
 	}
 
-	return nil
+	return errors.Join(failures...)
 }
