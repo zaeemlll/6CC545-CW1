@@ -35,6 +35,9 @@ The original `final-cw1` commit was checked in a separate worktree on 29 Novembe
 
 ## Commands actually executed
 
+The following commands were executed during the Week 6 implementation and verification:
+
+```bash
 go test ./internal/events -count=1 -timeout 30s
 go test -tags acceptance ./internal/events -count=1 -timeout 30s
 go test -race -tags acceptance ./internal/events -count=1 -timeout 30s
@@ -52,6 +55,7 @@ git diff --check
 go version
 go env GOOS GOARCH CGO_ENABLED CC GOMOD
 cc --version
+```
 
 ## Observed results
 
