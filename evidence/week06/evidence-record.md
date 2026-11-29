@@ -35,58 +35,306 @@ The original `final-cw1` commit was checked in a separate worktree on 29 Novembe
 
 ## Commands actually executed
 
-- `go test ./internal/events -count=1 -timeout 30s`
-- `go test -race -tags acceptance ./internal/events -count=1 -timeout 60s`
-- `go test -tags acceptance ./internal/events -run '^TestPublishWhileSubscribersJoinAndLeave$' -count=1 -v -timeout 30s`
-- `go test -race -tags acceptance ./internal/events -run '^TestPublishWhileSubscribersJoinAndLeave$' -count=1 -v -timeout 30s`
-- `go test ./internal/app -count=1 -timeout 30s`
-- `go test ./... -count=1 -timeout 90s`
-- `go test -tags acceptance ./... -count=1 -timeout 120s`
-- `go test -race -tags acceptance ./... -count=1 -timeout 240s`
-- `go mod verify`
-- `go build ./...`
-- `go test -race ./... -count=1 -timeout 120s`
-- `go vet ./...`
-- `git diff --check`
-- `go version`
-- `go env GOOS GOARCH CGO_ENABLED CC GOMOD`
-- `cc --version`
+go test ./internal/events -count=1 -timeout 30s
+go test -tags acceptance ./internal/events -count=1 -timeout 30s
+go test -race -tags acceptance ./internal/events -count=1 -timeout 30s
+go test -tags acceptance ./internal/events -run '^TestPublishWhileSubscribersJoinAndLeave$' -count=1 -v -timeout 30s
+go test -race -tags acceptance ./internal/events -run '^TestPublishWhileSubscribersJoinAndLeave$' -count=1 -v -timeout 30s
+go test ./internal/app -count=1 -timeout 30s
+go test ./... -count=1 -timeout 90s
+go test -tags acceptance ./... -count=1 -timeout 120s
+go test -race -tags acceptance ./... -count=1 -timeout 180s
+go test -race ./... -count=1 -timeout 120s
+go build ./...
+go mod verify
+go vet ./...
+git diff --check
+go version
+go env GOOS GOARCH CGO_ENABLED CC GOMOD
+cc --version
 
 ## Observed results
 
-**Verification scope:** The original `week06` tag identifies the historical checkpoint. The join/leave tests and the full race-enabled acceptance run on 29 November 2026 were later checks of the current working tree, which includes audit changes not present in that tag. They must not be treated as test results from the original tagged commit.
+**Verification scope:** The immutable `week06` tag identifies the historical checkpoint at `8e090f4cd9fbbf2519904e580a7a87594aef8de9`. The later Week 6 implementation is recorded in commit `b0b7769783804725820dfe54b7e7c1773cf93008`. The verification commands below were run on the working tree based on that later commit. At the time, `internal/httpapi/stored_file_test.go` also contained an unstaged Week 7 change, so the full-suite results describe the working tree, not a completely clean checkout of the commit.
 
-- The targeted event tests passed.
+### Test and verification results
+
+- The targeted event package tests passed.
 - The race-enabled event acceptance tests passed.
-- `TestPublishWhileSubscribersJoinAndLeave` passed 100 subscribe/publish/cancel cycles, both normally and with the Go race detector.
-- The full race-enabled acceptance suite passed with `-timeout 240s`; no race warnings or test failures were reported.
+- `TestPublishWhileSubscribersJoinAndLeave` passed, both normally and with the Go race detector.
 - The application package tests passed.
 - The full Go test suite passed.
 - The full acceptance test suite passed.
-- The full race-enabled acceptance test suite passed.
-- `go mod verify` reported that all modules were verified.
-- `go build ./...` completed without errors.
+- The full race-enabled acceptance test suite passed using `-timeout 180s`.
 - The ordinary race-enabled full test suite passed.
-- `go vet ./...` reported no issues.
-- `git diff --check` reported no whitespace errors.
-- Registering Node B with Node A returned HTTP 201.
-- Registering Node A with Node B returned HTTP 201.
-- Posting event `live-001` to Node A returned HTTP 202 with `delivered: 3`, `dropped: 0` and `duplicate: false`.
-- Node A logged the event through its audit and metrics consumers.
-- Node B also logged the event through its audit and metrics consumers.
-- Posting the same event to Node B again returned HTTP 200 with `delivered: 0`, `dropped: 0` and `duplicate: true`.
+- `go mod verify` reported `all modules verified`.
+- `go build ./...` completed without errors.
+- `go vet ./...` completed without reporting issues.
+- `git diff --check` completed without reporting whitespace errors.
 
-This demonstration used a manually submitted event through the HTTP endpoint. It demonstrated peer forwarding and duplicate detection, but did not demonstrate a file upload automatically generating the event.
+### Actual command output
 
-At the original Week 6 checkpoint, forwarding made up to two attempts per event, with a two-second timeout per attempt. If both attempts failed, the worker reported the error and restarted its subscription. The failed event was not replayed. The original peer adapter also stopped processing its peer list at the first peer error.
+**1. Event package tests**
+
+```text
+$ go test ./internal/events -count=1 -timeout 30s
+ok      example.edu/6cc545/cw1/internal/events  1.082s
+
+$ go test -race -tags acceptance ./internal/events -count=1 -timeout 30s
+ok      example.edu/6cc545/cw1/internal/events  1.471s
+
+$ go test -tags acceptance ./internal/events -count=1 -timeout 30s
+ok      example.edu/6cc545/cw1/internal/events  0.452s
+```
+
+**2. Subscriber join/leave acceptance test**
+
+```text
+$ go test -tags acceptance ./internal/events -run '^TestPublishWhileSubscribersJoinAndLeave$' -count=1 -v -timeout 30s
+=== RUN   TestPublishWhileSubscribersJoinAndLeave
+--- PASS: TestPublishWhileSubscribersJoinAndLeave (0.00s)
+PASS
+ok      example.edu/6cc545/cw1/internal/events  0.737s
+
+$ go test -race -tags acceptance ./internal/events -run '^TestPublishWhileSubscribersJoinAndLeave$' -count=1 -v -timeout 30s
+=== RUN   TestPublishWhileSubscribersJoinAndLeave
+--- PASS: TestPublishWhileSubscribersJoinAndLeave (0.00s)
+PASS
+ok      example.edu/6cc545/cw1/internal/events  1.412s
+```
+
+**3. Application package tests**
+
+```text
+$ go test ./internal/app -count=1 -timeout 30s
+ok      example.edu/6cc545/cw1/internal/app     0.697s
+```
+
+**4. Full Go test suite**
+
+```text
+$ go test ./... -count=1 -timeout 90s
+?       example.edu/6cc545/cw1/api/files/v1     [no test files]
+?       example.edu/6cc545/cw1/cmd/deploycheck  [no test files]
+ok      example.edu/6cc545/cw1/cmd/devcert      0.509s
+?       example.edu/6cc545/cw1/cmd/devtoken     [no test files]
+?       example.edu/6cc545/cw1/cmd/ipcclient    [no test files]
+?       example.edu/6cc545/cw1/cmd/node [no test files]
+?       example.edu/6cc545/cw1/cmd/probe        [no test files]
+?       example.edu/6cc545/cw1/cmd/request      [no test files]
+ok      example.edu/6cc545/cw1/examples/firstfunction   0.924s
+?       example.edu/6cc545/cw1/examples/jsonmodel       [no test files]
+ok      example.edu/6cc545/cw1/internal/app     0.947s
+ok      example.edu/6cc545/cw1/internal/config  1.218s
+ok      example.edu/6cc545/cw1/internal/events  2.492s
+ok      example.edu/6cc545/cw1/internal/httpapi 3.916s
+ok      example.edu/6cc545/cw1/internal/ipc     2.434s
+ok      example.edu/6cc545/cw1/internal/membership      1.859s
+ok      example.edu/6cc545/cw1/internal/model   2.961s
+ok      example.edu/6cc545/cw1/internal/peerfiles       5.578s
+ok      example.edu/6cc545/cw1/internal/rpcfiles        3.939s
+ok      example.edu/6cc545/cw1/internal/security        5.369s
+ok      example.edu/6cc545/cw1/internal/state   4.365s
+ok      example.edu/6cc545/cw1/internal/storage 9.400s
+ok      example.edu/6cc545/cw1/internal/syncstate      5.387s
+?       example.edu/6cc545/cw1/internal/transfer        [no test files]
+```
+
+**5. Full acceptance test suite**
+
+```text
+$ go test -tags acceptance ./... -count=1 -timeout 120s
+?       example.edu/6cc545/cw1/api/files/v1     [no test files]
+?       example.edu/6cc545/cw1/cmd/deploycheck  [no test files]
+ok      example.edu/6cc545/cw1/cmd/devcert      1.089s
+?       example.edu/6cc545/cw1/cmd/devtoken     [no test files]
+?       example.edu/6cc545/cw1/cmd/ipcclient    [no test files]
+?       example.edu/6cc545/cw1/cmd/node [no test files]
+?       example.edu/6cc545/cw1/cmd/probe        [no test files]
+?       example.edu/6cc545/cw1/cmd/request      [no test files]
+ok      example.edu/6cc545/cw1/examples/firstfunction   0.599s
+?       example.edu/6cc545/cw1/examples/jsonmodel       [no test files]
+ok      example.edu/6cc545/cw1/internal/app     1.195s
+ok      example.edu/6cc545/cw1/internal/config  1.297s
+ok      example.edu/6cc545/cw1/internal/events  1.723s
+ok      example.edu/6cc545/cw1/internal/httpapi 3.558s
+ok      example.edu/6cc545/cw1/internal/ipc     2.457s
+ok      example.edu/6cc545/cw1/internal/membership      3.761s
+ok      example.edu/6cc545/cw1/internal/model   2.580s
+ok      example.edu/6cc545/cw1/internal/peerfiles       5.390s
+ok      example.edu/6cc545/cw1/internal/rpcfiles        4.688s
+ok      example.edu/6cc545/cw1/internal/security        5.090s
+ok      example.edu/6cc545/cw1/internal/state   5.457s
+ok      example.edu/6cc545/cw1/internal/storage 9.740s
+ok      example.edu/6cc545/cw1/internal/syncstate 5.199s
+ok      example.edu/6cc545/cw1/internal/transfer 5.984s
+```
+
+**6. Full race-enabled acceptance test suite**
+
+```text
+$ go test -race -tags acceptance ./... -count=1 -timeout 180s
+?       example.edu/6cc545/cw1/api/files/v1     [no test files]
+?       example.edu/6cc545/cw1/cmd/deploycheck  [no test files]
+ok      example.edu/6cc545/cw1/cmd/devcert      2.745s
+?       example.edu/6cc545/cw1/cmd/devtoken     [no test files]
+?       example.edu/6cc545/cw1/cmd/ipcclient    [no test files]
+?       example.edu/6cc545/cw1/cmd/node [no test files]
+?       example.edu/6cc545/cw1/cmd/probe        [no test files]
+?       example.edu/6cc545/cw1/cmd/request      [no test files]
+ok      example.edu/6cc545/cw1/examples/firstfunction   2.262s
+?       example.edu/6cc545/cw1/examples/jsonmodel       [no test files]
+ok      example.edu/6cc545/cw1/internal/app     3.570s
+ok      example.edu/6cc545/cw1/internal/config  2.657s
+ok      example.edu/6cc545/cw1/internal/events  4.020s
+ok      example.edu/6cc545/cw1/internal/httpapi 5.520s
+ok      example.edu/6cc545/cw1/internal/ipc     3.954s
+ok      example.edu/6cc545/cw1/internal/membership      4.700s
+ok      example.edu/6cc545/cw1/internal/model   5.512s
+ok      example.edu/6cc545/cw1/internal/peerfiles       7.423s
+ok      example.edu/6cc545/cw1/internal/rpcfiles        7.357s
+ok      example.edu/6cc545/cw1/internal/security        6.537s
+ok      example.edu/6cc545/cw1/internal/state   5.875s
+ok      example.edu/6cc545/cw1/internal/storage 10.082s
+ok      example.edu/6cc545/cw1/internal/syncstate 5.977s
+ok      example.edu/6cc545/cw1/internal/transfer 5.877s
+```
+
+**7. Full ordinary race-enabled test suite**
+
+```text
+$ go test -race ./... -count=1 -timeout 120s
+?       example.edu/6cc545/cw1/api/files/v1     [no test files]
+?       example.edu/6cc545/cw1/cmd/deploycheck  [no test files]
+ok      example.edu/6cc545/cw1/cmd/devcert      1.542s
+?       example.edu/6cc545/cw1/cmd/devtoken     [no test files]
+?       example.edu/6cc545/cw1/cmd/ipcclient    [no test files]
+?       example.edu/6cc545/cw1/cmd/node [no test files]
+?       example.edu/6cc545/cw1/cmd/probe        [no test files]
+?       example.edu/6cc545/cw1/cmd/request      [no test files]
+ok      example.edu/6cc545/cw1/examples/firstfunction   1.987s
+?       example.edu/6cc545/cw1/examples/jsonmodel       [no test files]
+ok      example.edu/6cc545/cw1/internal/app     3.334s
+ok      example.edu/6cc545/cw1/internal/config  2.039s
+ok      example.edu/6cc545/cw1/internal/events  2.544s
+ok      example.edu/6cc545/cw1/internal/httpapi 4.570s
+ok      example.edu/6cc545/cw1/internal/ipc     4.892s
+ok      example.edu/6cc545/cw1/internal/membership 3.732s
+ok      example.edu/6cc545/cw1/internal/model 5.013s
+ok      example.edu/6cc545/cw1/internal/peerfiles 6.102s
+ok      example.edu/6cc545/cw1/internal/rpcfiles 5.920s
+ok      example.edu/6cc545/cw1/internal/security 6.433s
+ok      example.edu/6cc545/cw1/internal/state 5.924s
+ok      example.edu/6cc545/cw1/internal/storage 10.012s
+ok      example.edu/6cc545/cw1/internal/syncstate 5.954s
+?       example.edu/6cc545/cw1/internal/transfer [no test files]
+```
+
+**8. Build, module and static checks**
+
+```text
+$ go build ./...
+[Returned to the shell prompt with no output]
+
+$ go mod verify
+all modules verified
+
+$ go vet ./...
+[Returned to the shell prompt with no output]
+
+$ git diff --check
+[Returned to the shell prompt with no output]
+```
+
+**9. Environment details**
+
+```text
+$ go version
+go version go1.27.1 darwin/amd64
+
+$ go env GOOS GOARCH CGO_ENABLED CC GOMOD
+darwin
+amd64
+1
+clang
+/Users/xami/Downloads/6CC545-CW1/source/go.mod
+
+$ cc --version
+Apple clang version 16.0.0 (clang-1600.0.26.6)
+Target: x86_64-apple-darwin23.5.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+```
+
+### Changes after the original Week 6 checkpoint
+
+**Later implementation commit:** `b0b7769783804725820dfe54b7e7c1773cf93008` — Complete Week 6 event forwarding and acceptance tests.
+
+The original `week06` tag remains at the historical checkpoint. The later implementation was committed to `cw2-development`; the historical tag was not moved.
+
+In the later implementation, the forwarding worker uses a drop handler after its bounded retry attempts. It records a failed event and continues processing later events instead of restarting its subscription. The peer forwarding adapter also continues trying the remaining peers when one peer fails and checks for context cancellation. These changes were covered by additional Week 6 tests.
+
+### Live peer-forwarding demonstration — 29 November 2026
+
+A manually submitted event was sent to Node A using the HTTP events endpoint.
+
+**Event:** `week06-live-002`
+
+**Node A submission response:**
+
+```text
+HTTP/1.1 202 Accepted
+Content-Type: application/json; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Sun, 29 Nov 2026 18:24:38 GMT
+Content-Length: 46
+
+{"delivered":3,"dropped":0,"duplicate":false}
+```
+
+**Node A audit and metrics output:**
+
+```text
+2026/11/29 23:24:38 event audit id=week06-live-002 kind=file.added origin=node-a name=forward-check-2.txt
+2026/11/29 23:24:38 event metrics kind=file.added total=3
+```
+
+**Node B audit and metrics output:**
+
+```text
+2026/11/29 23:24:38 event metrics kind=file.added total=4
+2026/11/29 23:24:38 event audit id=week06-live-002 kind=file.added origin=node-a name=forward-check-2.txt
+```
+
+The same event was then submitted to Node B again.
+
+**Node B duplicate response:**
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Sun, 29 Nov 2026 18:24:53 GMT
+Content-Length: 45
+
+{"delivered":0,"dropped":0,"duplicate":true}
+```
+
+The output confirms that Node A accepted the event, Node B received and processed it, and Node B recognised the repeated event ID as a duplicate without delivering it again.
+
+This was a manually submitted HTTP event. It did not demonstrate automatic event publication following a file upload.
+
+The earlier live demonstration used event ID `week06-live-001`. Node A and Node B both logged that event at `21:32:24` on 29 November 2026.
+
+The CW1 baseline test was also rerun separately using the original `final-cw1` commit. It passed: all eight packages containing tests returned `ok`, while five packages reported `[no test files]`. An original pre-Week 6 test transcript was not retained, so this baseline result is recorded as a summary rather than a raw transcript.
 
 ## Failure case and diagnosis
 
-The implementation uses bounded subscriber queues. When a subscriber queue is full, the newest attempted event is dropped for that subscriber. The publisher does not wait for a slow subscriber.
+The event bus uses bounded queues for each subscriber. If a subscriber's queue is full, the new event is dropped for that subscriber rather than blocking the publisher. This prevents a slow subscriber from delaying other subscribers.
 
-The bus records an event in its bounded duplicate history before attempting subscriber delivery. Therefore, an event that is dropped by every subscriber, or published when there are no subscribers, cannot simply be retried using the same event ID during the retained history period.
+The bus records an event ID in its bounded duplicate history before attempting delivery. As a result, an event dropped by every subscriber, or published when there are no subscribers, may still be recognised as a duplicate if it is submitted again with the same ID while that ID remains in the history.
 
-This is an intentional best-effort delivery policy, not guaranteed durable delivery.
+This means that the event bus provides best-effort in-memory delivery rather than durable message delivery. A dropped event is not automatically stored for later replay.
 
 ## Design decision and alternative
 
@@ -116,5 +364,3 @@ The following limitations describe the implementation at the Week 6 checkpoint. 
 ## Sources and AI-use disclosure
 
 I consulted the supplied Week 6 workbook, Week 6 task instructions, final integration guidance, Go documentation on channels and concurrency, and the existing CW1 application.
-
-ChatGPT assisted with explanations, implementation troubleshooting and documentation preparation. I ran the listed commands and live requests and checked the observed results.
