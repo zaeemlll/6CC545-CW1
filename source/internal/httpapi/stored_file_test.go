@@ -44,6 +44,12 @@ func newStoredFileTestHandler(t *testing.T) (*storedFileHandler, *events.Subscri
 func TestStoredFileUploadDownloadAndEvent(t *testing.T) {
 	h, sub := newStoredFileTestHandler(t)
 
+	secondSub, err := h.bus.Subscribe("file.added")
+	if err != nil {
+		t.Fatalf("create second subscriber: %v", err)
+	}
+	t.Cleanup(secondSub.Cancel)
+
 	content := []byte("Week 7 stored file")
 	sum := sha256.Sum256(content)
 	digest := hex.EncodeToString(sum[:])
@@ -76,13 +82,29 @@ func TestStoredFileUploadDownloadAndEvent(t *testing.T) {
 		t.Fatalf("unexpected upload metadata: %+v", response.File)
 	}
 
+	if response.EventDelivery.Delivered != 2 || response.EventDelivery.Dropped != 0 {
+		t.Fatalf("event delivery = %+v, want two delivered and zero dropped", response.EventDelivery)
+	}
+
+	var firstEvent events.Event
 	select {
-	case event := <-sub.C:
-		if event.Kind != "file.added" || event.Name != "report.txt" || event.Origin != "node-a" {
-			t.Fatalf("unexpected event: %+v", event)
+	case firstEvent = <-sub.C:
+		if firstEvent.Kind != "file.added" || firstEvent.Name != "report.txt" ||
+			firstEvent.Origin != "node-a" || firstEvent.ID == "" {
+			t.Fatalf("unexpected event for first subscriber: %+v", firstEvent)
 		}
 	case <-time.After(time.Second):
-		t.Fatal("file.added event was not published")
+		t.Fatal("first subscriber did not receive file.added")
+	}
+
+	select {
+	case secondEvent := <-secondSub.C:
+		if secondEvent != firstEvent {
+			t.Fatalf("second subscriber received %+v, want the same event as first subscriber %+v",
+				secondEvent, firstEvent)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("second subscriber did not receive file.added")
 	}
 
 	download := httptest.NewRequest(http.MethodGet, "/v1/files/report.txt", nil)
@@ -249,7 +271,7 @@ func TestStoredFileRejectsInvalidUploadRequests(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			h, _ := newStoredFileTestHandler(t)
+			h, sub := newStoredFileTestHandler(t)
 
 			method := http.MethodPost
 			if tc.name == "unsupported method" {
@@ -280,12 +302,18 @@ func TestStoredFileRejectsInvalidUploadRequests(t *testing.T) {
 				t.Fatalf("status = %d, want %d; body: %s",
 					response.Code, tc.wantStatus, response.Body.String())
 			}
+
+			select {
+			case event := <-sub.C:
+				t.Fatalf("unexpected event after rejected upload: %+v", event)
+			default:
+			}
 		})
 	}
 }
 
 func TestStoredFileVersionedUpload(t *testing.T) {
-	h, _ := newStoredFileTestHandler(t)
+	h, sub := newStoredFileTestHandler(t)
 
 	if err := h.store.EnableVersioning(h.nodeID); err != nil {
 		t.Fatalf("enable versioning: %v", err)
@@ -321,5 +349,17 @@ func TestStoredFileVersionedUpload(t *testing.T) {
 		result.File.WriterID != h.nodeID ||
 		result.File.SHA256 != digest {
 		t.Fatalf("unexpected versioned metadata: %+v", result.File)
+	}
+
+	select {
+	case event := <-sub.C:
+		if event.Kind != "file.added" ||
+			event.Name != "versioned.txt" ||
+			event.Origin != h.nodeID ||
+			event.ID == "" {
+			t.Fatalf("unexpected versioned upload event: %+v", event)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("versioned upload did not publish file.added")
 	}
 }

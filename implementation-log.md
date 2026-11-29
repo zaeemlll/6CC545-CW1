@@ -72,6 +72,10 @@ The tests verify the implemented behaviour on the stated development environment
 
 I used the supplied Week 7 workbook and integration guide. ChatGPT assisted with explanations, troubleshooting and documentation. I ran and checked the implementation and verification commands.
 
+### 30 November 2026 — Additional HTTP event tests
+
+Strengthened the stored-file HTTP tests to check event delivery to two subscribers, confirm that rejected upload requests do not publish `file.added`, and verify the event details for a successful versioned upload. The targeted HTTP stored-file tests passed on 30 November 2026. The fresh output is recorded in `evidence/week07/test-results.txt`, and the additional results are documented in `evidence/week07/evidence-record.md`. The ordinary full test suite and full race-enabled acceptance suite also passed on that date. `go build ./...`, `go vet ./...` and `go mod verify` completed successfully.
+
 ## Week 8 — Deployment preparation, configuration and storage recovery
 
 ### Task 8.1 — Deployment configuration

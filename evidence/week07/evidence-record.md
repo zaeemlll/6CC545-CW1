@@ -8,7 +8,7 @@
 
 **Branch:** `cw2-development`
 
-**Immutable tag and full commit hash:** Pending Week 7 checkpoint commit and tag. The existing `week06` and `final-cw1` tags have not been changed.
+**Original immutable checkpoint:** Tag `week07` points to `e797246ec45224df4e1d331d1147fe0b67014955` (15 November 2026). This tag is preserved and will not be moved. Later Week 7 test-strengthening commit: `372f90e175f3befca447b8f02f9f61a865971aae`.
 
 **Date/time and timezone:** 15 November 2026; exact command capture time is available in the terminal history.
 
@@ -68,6 +68,16 @@ The storage tests checked invalid digests, excess input, oversized claims, cance
 
 The invalid-digest HTTP test confirmed that a rejected upload did not publish a `file.added` event.
 
+### Additional HTTP test verification — 30 November 2026
+
+Ran `go test ./internal/httpapi -run TestStoredFile -count=1 -v -timeout 60s` against the working tree. All targeted tests passed. The additional assertions verify that two subscribers receive the same `file.added` event, rejected upload requests publish no event, and a successful versioned upload publishes an event with the expected kind, filename, origin and non-empty ID. The seven invalid-upload cases (missing, invalid or negative size, oversized file, content-length mismatch, invalid filename and unsupported method) also passed.
+
+The full race-enabled acceptance suite also passed on 30 November 2026 using `go test -race -tags acceptance ./... -count=1 -timeout 180s`. All packages with tests returned `ok`; packages without tests were reported as such. The complete output is appended to `evidence/week07/test-results.txt`.
+
+The targeted HTTP run and this full race-enabled acceptance run were both performed on the working tree, not on a clean checkout of the original Week 7 tag.
+
+The ordinary full test suite also passed on 30 November 2026 using `go test ./... -count=1 -timeout 180s`. `go build ./...` completed without errors, `go vet ./...` reported no issues, and `go mod verify` confirmed that all modules were verified. Their results are recorded in `evidence/week07/test-results.txt`.
+
 No race-detector or compiler failure occurred in the recorded test run.
 
 ## Design decisions and interpretation
@@ -92,7 +102,7 @@ The temporary-file and rename approach was tested on macOS only. The tests do no
 
 A generic source reader blocked inside `Read` cannot always be interrupted by checking its context. Network adapters need suitable read cancellation or deadlines.
 
-The next action is to review the evidence and code changes, create the Week 7 checkpoint commit and immutable `week07` tag, and verify that the earlier tags remain unchanged.
+The original Week 7 checkpoint and tag remain unchanged. Later Week 7 test improvements are recorded separately from that checkpoint. The 30 November HTTP test enhancement is being reviewed and will be recorded only after its final verification and commit. Earlier tags remain unchanged.
 
 ## Sources and AI-use acknowledgement
 
