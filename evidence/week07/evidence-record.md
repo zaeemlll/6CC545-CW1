@@ -10,7 +10,7 @@
 
 **Original immutable checkpoint:** Tag `week07` points to `e797246ec45224df4e1d331d1147fe0b67014955` (15 November 2026). This tag is preserved and will not be moved. Later Week 7 test-strengthening commit: `372f90e175f3befca447b8f02f9f61a865971aae`.
 
-**Date/time and timezone:** 15 November 2026; exact command capture time is available in the terminal history.
+**Original checkpoint date:** 15 November 2026. Supplementary working-tree verification was performed on 30 November 2026.
 
 **OS and architecture:** macOS, darwin/amd64.
 
@@ -64,7 +64,7 @@ A failed replacement should preserve the previous committed file. Concurrent rea
 
 ## Failure cases and diagnosis
 
-The storage tests checked invalid digests, excess input, oversized claims, cancellation and source-reader failure. These cases were rejected, and the tests confirmed that a previously committed file remained available where applicable and temporary files were cleaned up.
+`TestRejectedWritePreservesCommittedFile` tested three rejected replacements: an incorrect SHA-256 digest, more bytes than the declared size, and a 17-byte upload against a 16-byte store limit. After each rejection, the test reopened `safe.txt` and checked that its original content was unchanged. It also checked that the storage directory contained no leaked temporary files. Separate tests covered cancellation and source-reader failure.
 
 The invalid-digest HTTP test confirmed that a rejected upload did not publish a `file.added` event.
 
@@ -73,6 +73,8 @@ The invalid-digest HTTP test confirmed that a rejected upload did not publish a 
 Ran `go test ./internal/httpapi -run TestStoredFile -count=1 -v -timeout 60s` against the working tree. All targeted tests passed. The additional assertions verify that two subscribers receive the same `file.added` event, rejected upload requests publish no event, and a successful versioned upload publishes an event with the expected kind, filename, origin and non-empty ID. The seven invalid-upload cases (missing, invalid or negative size, oversized file, content-length mismatch, invalid filename and unsupported method) also passed.
 
 The full race-enabled acceptance suite also passed on 30 November 2026 using `go test -race -tags acceptance ./... -count=1 -timeout 180s`. All packages with tests returned `ok`; packages without tests were reported as such. The complete output is appended to `evidence/week07/test-results.txt`.
+
+A supplementary storage acceptance run was also performed on 30 November 2026. Its complete output is saved in `evidence/week07/storage-verification-2026-11-30.txt`. It was run against the later working tree and includes Week 8–10 recovery and versioning tests. It is supplementary verification, not evidence that those later features were part of the original Week 7 checkpoint.
 
 The targeted HTTP run and this full race-enabled acceptance run were both performed on the working tree, not on a clean checkout of the original Week 7 tag.
 

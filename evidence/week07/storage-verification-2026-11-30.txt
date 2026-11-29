@@ -1,0 +1,138 @@
+Supplementary verification — 30 November 2026
+Working-tree command: go test -tags acceptance ./internal/storage -count=1 -timeout 60s -v
+=== RUN   TestPortableNames
+--- PASS: TestPortableNames (0.00s)
+=== RUN   TestCommitRoundTripAndIsolation
+--- PASS: TestCommitRoundTripAndIsolation (0.00s)
+=== RUN   TestRejectedWritePreservesCommittedFile
+--- PASS: TestRejectedWritePreservesCommittedFile (0.00s)
+=== RUN   TestCancellationAndAbsentFile
+--- PASS: TestCancellationAndAbsentFile (0.00s)
+=== RUN   TestConcurrentSameNameConsistentSnapshot
+--- PASS: TestConcurrentSameNameConsistentSnapshot (0.01s)
+=== RUN   TestReaderFailurePreservesCommittedFile
+--- PASS: TestReaderFailurePreservesCommittedFile (0.00s)
+=== RUN   TestZeroByteFile
+--- PASS: TestZeroByteFile (0.00s)
+=== RUN   TestSnapshotSortedAndDetached
+--- PASS: TestSnapshotSortedAndDetached (0.00s)
+=== RUN   TestConcurrentDifferentNames
+--- PASS: TestConcurrentDifferentNames (0.01s)
+=== RUN   TestShortUploadPreservesCommittedFile
+--- PASS: TestShortUploadPreservesCommittedFile (0.00s)
+=== RUN   TestCancellationDuringWriteCleansTemporaryFile
+--- PASS: TestCancellationDuringWriteCleansTemporaryFile (0.00s)
+=== RUN   TestRecoverCommittedData
+--- PASS: TestRecoverCommittedData (0.00s)
+=== RUN   TestRecoverRemovesAbandonedTemporaryFiles
+--- PASS: TestRecoverRemovesAbandonedTemporaryFiles (0.00s)
+=== RUN   TestRecoverRejectsSymbolicLinks
+--- PASS: TestRecoverRejectsSymbolicLinks (0.00s)
+=== RUN   TestRecoverHonoursCancelledContext
+--- PASS: TestRecoverHonoursCancelledContext (0.00s)
+=== RUN   TestRecoverPreservesCW2StateDirectory
+--- PASS: TestRecoverPreservesCW2StateDirectory (0.00s)
+=== RUN   TestScaffoldDirectory
+--- PASS: TestScaffoldDirectory (0.00s)
+=== RUN   TestVersionedRecoveryCompletesStagedCommit
+--- PASS: TestVersionedRecoveryCompletesStagedCommit (0.23s)
+=== RUN   TestVersionedRecoveryCompletesRenamedCommit
+--- PASS: TestVersionedRecoveryCompletesRenamedCommit (0.18s)
+=== RUN   TestVersionedRecoveryRejectsInvalidJournalFiles
+--- PASS: TestVersionedRecoveryRejectsInvalidJournalFiles (0.12s)
+=== RUN   TestVersionedRecoveryRejectsMissingStageAndDestination
+--- PASS: TestVersionedRecoveryRejectsMissingStageAndDestination (0.10s)
+=== RUN   TestVersionedRecoveryRejectsCorruptedDestinationWithoutStage
+--- PASS: TestVersionedRecoveryRejectsCorruptedDestinationWithoutStage (0.12s)
+=== RUN   TestVersionedRecoveryInitialisesExistingFiles
+--- PASS: TestVersionedRecoveryInitialisesExistingFiles (0.08s)
+=== RUN   TestVersionedRecoveryPreservesManifestAfterRestart
+--- PASS: TestVersionedRecoveryPreservesManifestAfterRestart (0.08s)
+=== RUN   TestVersionedRecoveryRejectsMissingManifest
+--- PASS: TestVersionedRecoveryRejectsMissingManifest (0.08s)
+=== RUN   TestVersionedStoreBlocksReadsUntilRecovery
+--- PASS: TestVersionedStoreBlocksReadsUntilRecovery (0.08s)
+=== RUN   TestValidateVersionedMetadata
+=== RUN   TestValidateVersionedMetadata/missing_version
+=== RUN   TestValidateVersionedMetadata/missing_writer
+=== RUN   TestValidateVersionedMetadata/invalid_digest
+=== RUN   TestValidateVersionedMetadata/invalid_digest_length
+=== RUN   TestValidateVersionedMetadata/oversized_file
+=== RUN   TestValidateVersionedMetadata/invalid_filename
+--- PASS: TestValidateVersionedMetadata (0.00s)
+    --- PASS: TestValidateVersionedMetadata/missing_version (0.00s)
+    --- PASS: TestValidateVersionedMetadata/missing_writer (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_digest (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_digest_length (0.00s)
+    --- PASS: TestValidateVersionedMetadata/oversized_file (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_filename (0.00s)
+=== RUN   TestValidateVersionManifestRejectsDuplicates
+--- PASS: TestValidateVersionManifestRejectsDuplicates (0.00s)
+=== RUN   TestValidateVersionManifestRejectsClockBelowFileVersion
+--- PASS: TestValidateVersionManifestRejectsClockBelowFileVersion (0.00s)
+=== RUN   TestSortedVersionMetadata
+--- PASS: TestSortedVersionMetadata (0.00s)
+=== RUN   TestPrepareVersionStateDir
+--- PASS: TestPrepareVersionStateDir (0.00s)
+=== RUN   TestPrepareVersionStateDirRejectsSymlink
+--- PASS: TestPrepareVersionStateDirRejectsSymlink (0.00s)
+=== RUN   TestVersionJSONRoundTrip
+--- PASS: TestVersionJSONRoundTrip (0.04s)
+=== RUN   TestReadVersionJSONRejectsInvalidFiles
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/unknown_field
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/trailing_JSON
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/symlink
+--- PASS: TestReadVersionJSONRejectsInvalidFiles (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/unknown_field (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/trailing_JSON (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/symlink (0.00s)
+=== RUN   TestVersionJSONEnforcesSizeLimit
+--- PASS: TestVersionJSONEnforcesSizeLimit (0.01s)
+=== RUN   TestWriteVersionJSONRejectsSymlinkDestination
+--- PASS: TestWriteVersionJSONRejectsSymlinkDestination (0.00s)
+=== RUN   TestVersionManifestSaveAndLoad
+--- PASS: TestVersionManifestSaveAndLoad (0.04s)
+=== RUN   TestVersionJournalSaveAndLoad
+--- PASS: TestVersionJournalSaveAndLoad (0.04s)
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/empty_suffix
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/path_traversal
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/forward_slash
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/backslash
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/invalid_character
+--- PASS: TestValidateVersionJournalRejectsUnsafeNames (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/empty_suffix (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/path_traversal (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/forward_slash (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/backslash (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/invalid_character (0.00s)
+=== RUN   TestLoadVersionJournalRejectsUnsafeName
+--- PASS: TestLoadVersionJournalRejectsUnsafeName (0.06s)
+=== RUN   TestVersionMarkerSaveAndLoad
+--- PASS: TestVersionMarkerSaveAndLoad (0.04s)
+=== RUN   TestVersionMarkerRejectsDifferentNode
+--- PASS: TestVersionMarkerRejectsDifferentNode (0.04s)
+=== RUN   TestVersionMarkerRejectsInvalidNode
+--- PASS: TestVersionMarkerRejectsInvalidNode (0.00s)
+=== RUN   TestPutLocalVersionedIncrementsClock
+--- PASS: TestPutLocalVersionedIncrementsClock (0.44s)
+=== RUN   TestPutVersionedPreservesRemoteMetadata
+--- PASS: TestPutVersionedPreservesRemoteMetadata (0.22s)
+=== RUN   TestPutRejectsUnversionedWriteWhenEnabled
+--- PASS: TestPutRejectsUnversionedWriteWhenEnabled (0.08s)
+=== RUN   TestPutVersionedRejectsLosingVersion
+--- PASS: TestPutVersionedRejectsLosingVersion (0.24s)
+=== RUN   TestPutVersionedRejectsStaleWriteAfterNewerCommit
+--- PASS: TestPutVersionedRejectsStaleWriteAfterNewerCommit (0.38s)
+=== RUN   TestPutVersionedRejectsEquivocation
+--- PASS: TestPutVersionedRejectsEquivocation (0.24s)
+=== RUN   TestPutVersionedIdenticalMetadataIsNoOp
+--- PASS: TestPutVersionedIdenticalMetadataIsNoOp (0.24s)
+=== RUN   TestPutVersionedUsesWriterIDAsTieBreaker
+--- PASS: TestPutVersionedUsesWriterIDAsTieBreaker (0.36s)
+=== RUN   TestVersionedWritesBlockedUntilRecoverySucceeds
+--- PASS: TestVersionedWritesBlockedUntilRecoverySucceeds (0.30s)
+=== RUN   TestPutVersionedIntegrityFailurePreservesExistingFile
+--- PASS: TestPutVersionedIntegrityFailurePreservesExistingFile (0.23s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/storage	4.552s

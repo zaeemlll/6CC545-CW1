@@ -15,66 +15,45 @@
 
 ## Week 7 — Concurrent file storage and integrity
 
-### Task 7.1 — Storage invariant and ownership
+**Original checkpoint:** The immutable `week07` tag points to commit `e797246ec45224df4e1d331d1147fe0b67014955`. Later test-strengthening commits were `372f90e175f3befca447b8f02f9f61a865971aae` and `983d02c995ebfde7258e5919d1037f431df8b820`. These later commits did not move the original tag.
 
-The main storage invariant is that a successful Open returns the content and metadata for the same committed file version. An incomplete or unverified upload must not be advertised as a stored file. If a replacement fails, the previous committed file must remain unchanged.
 
-Each node owns its storage directory. The Store manages its root directory, in-memory metadata, read/write lock and temporary-file cleanup. The caller supplies the operation context and source reader, and must close the read handle returned by Open.
+### Tasks 7.1–7.4 — Storage invariant, validation, writing and reading
 
-### Tasks 7.2–7.4 — Validation, writing and reading
+Replaced the simulated file catalogue with storage for real file content. The main invariant is that a successful read returns content and metadata for the same committed version. Incomplete or unverified writes must not be advertised, and a failed replacement must preserve the previous committed file.
 
-Implemented portable filename validation. Names are restricted to a defined character set and unsafe names, path separators, traversal patterns and reserved Windows device names are rejected.
+The Store owns its storage root, metadata, synchronisation and temporary-file cleanup. Each node uses its own storage directory; the process-local lock does not coordinate separate processes sharing a directory. The caller supplies the operation context and source reader, and must close the read handle returned by `Open`.
 
-Put validates the expected size and SHA256 value, checks the configured size limit, and calculates the digest while streaming the input into a temporary file inside the storage root. It checks the actual size and digest before committing the file. It also rejects additional bytes beyond the declared size and checks for cancellation. Temporary files are removed when an operation fails.
-
-The final replacement and metadata update are protected by the Store lock. Open reads the committed content and matching metadata under the read lock, checks the content size and digest, and returns an independent read handle. Snapshot returns a detached, filename-sorted metadata list.
-
-The application currently uses a 10 MiB maximum file size. This is an implementation choice, not a limit specified by the workbook.
-
-### Application integration and event publishing
-
-Connected the Store to the application. The HTTP API supports uploading files through POST /v1/files/{name}, downloading them through GET /v1/files/{name}, and listing committed metadata through GET /v1/files.
-
-The gRPC file service receives metadata through a storage adapter, which maps the Store metadata to the existing model.FileMetadata type.
-
-A file.added event is published only after Put successfully commits a file. Failed uploads do not publish this event. Event delivery is reported separately from storage success, so a notification failure does not undo a committed file.
-
-The application uses a separate data directory for each node, based on its node ID. The previous seed metadata is not treated as actual stored file content.
+`Put` validates portable filenames, expected size and SHA-256 metadata, enforces the configured size limit, writes to a temporary file inside the storage root, and checks the actual size and digest before committing. Failed writes clean up temporary files. `Open` returns committed content and matching metadata. `Snapshot` returns a detached, sorted metadata list. The application uses a 10 MiB maximum file size; this is an implementation choice, not a limit set by the workbook.
 
 ### Task 7.5 — Concurrency and integrity tests
 
-Added acceptance tests for portable names, successful write/read operations, metadata consistency, failed writes preserving previous content, temporary-file cleanup, cancellation, missing files, concurrent replacement of the same filename, concurrent writes to different filenames, reader failure, zero-byte files, and sorted detached snapshots.
+The storage acceptance tests recorded in `evidence/week07/test-results.txt` include `TestCommitRoundTripAndIsolation`, `TestRejectedWritePreservesCommittedFile`, `TestConcurrentSameNameConsistentSnapshot`, `TestConcurrentDifferentNames`, `TestReaderFailurePreservesCommittedFile`, `TestZeroByteFile` and `TestSnapshotSortedAndDetached`. The recorded run shows these tests passing.
 
-Added HTTP tests for upload, download, successful event publishing, invalid digest rejection, file listing and rejection of unsupported listing methods. Added an application-level integration test that uploads a file through the wired application, checks the listing, downloads it and verifies the returned content and SHA256 header.
+The application integration test `TestWireStoresFilesThroughHTTP` passed. Its output records the upload event being received by the audit and metrics consumers. The HTTP tests `TestStoredFileUploadDownloadAndEvent` and `TestStoredFileRejectsInvalidDigestWithoutEvent` also passed. The gRPC adapter tests `TestNewStorageCatalogRejectsNilStore` and `TestStorageCatalogReturnsCommittedMetadata` passed.
+
+### Task 7.6 — Application integration and event publishing
+
+Connected the Store to the application. The HTTP API supports file upload through `POST /v1/files/{name}`, download through `GET /v1/files/{name}`, and committed metadata listing through `GET /v1/files`. The gRPC file service obtains metadata through an adapter to the existing file metadata model.
+
+The application publishes `file.added` after a successful storage commit. A failed upload does not publish the event. Event delivery is separate from storage success, so a notification failure does not undo a committed file.
 
 ### Task 7.7 — Verification results
 
-Tested on Go 1.27.1, darwin/amd64, with CGO enabled and Apple Clang.
+The original Week 7 verification transcript is `evidence/week07/test-results.txt`. It records the storage acceptance tests, HTTP and application integration tests, full ordinary test suite, full acceptance suite and full race-enabled acceptance suite. The recorded package results are `ok`; the module verification output states `all modules verified`.
 
-The following commands completed successfully after the additional tests were added:
+On 30 November 2026, additional HTTP stored-file tests were run. The transcript records passing upload/download/event, invalid-digest, metadata-listing and invalid-upload tests, including the seven cases for missing size, invalid size, negative size, oversized file, content-length mismatch, invalid filename and unsupported method. The additional test commit is `983d02c995ebfde7258e5919d1037f431df8b820`.
 
-- go test ./... -count=1 -timeout 120s
-- go test -tags acceptance ./... -count=1 -timeout 120s
-- go test -race -tags acceptance ./... -count=1 -timeout 180s
-- go vet ./...
-- go build ./...
-- go mod verify
-
-All test packages passed, including the race-enabled acceptance tests. Static analysis and the build completed without errors, and all Go modules were verified.
+A fresh storage acceptance run was also performed on 30 November 2026. Its complete output is saved separately in `evidence/week07/storage-verification-2026-11-30.txt`. This was run against the later working tree and includes Week 8–10 recovery and versioning tests. It is supplementary current-working-tree verification, not evidence that those later features were part of the original Week 7 checkpoint.
 
 ### Limitations and next steps
 
-The metadata catalogue is currently held in memory. Restart recovery is not implemented in Week 7; rebuilding and verifying the catalogue after a restart is planned for Week 8. A process-local lock does not coordinate multiple processes sharing one storage directory, so each node must have its own directory.
+At the original Week 7 checkpoint, the metadata catalogue was held in memory; restart recovery was subsequent work. The process-local lock does not coordinate multiple processes sharing one storage directory, so each node must own a separate directory.
 
-The temporary-file and rename approach was tested on the development macOS environment. This does not prove identical rename behaviour on Linux or other filesystems, and it does not establish crash durability or power-loss persistence. A source reader that blocks inside Read cannot necessarily be interrupted by checking its context; network adapters will need suitable read cancellation or deadlines.
+The temporary-file and rename approach was tested on macOS. This does not prove identical behaviour on every operating system or filesystem, and it does not establish crash durability or power-loss persistence. A generic source reader blocked inside `Read` cannot always be interrupted by checking its context alone; network adapters need suitable read cancellation or deadlines.
 
-The tests verify the implemented behaviour on the stated development environment. They do not establish that recovery, multi-process shared-directory access, crash durability, TLS or authentication have been implemented.
+I consulted the supplied Week 7 workbook, CW2 assessment specification, integration guide and Go documentation. ChatGPT assisted with explanations, implementation troubleshooting and documentation. I ran the commands and reviewed the recorded results.
 
-I used the supplied Week 7 workbook and integration guide. ChatGPT assisted with explanations, troubleshooting and documentation. I ran and checked the implementation and verification commands.
-
-### 30 November 2026 — Additional HTTP event tests
-
-Strengthened the stored-file HTTP tests to check event delivery to two subscribers, confirm that rejected upload requests do not publish `file.added`, and verify the event details for a successful versioned upload. The targeted HTTP stored-file tests passed on 30 November 2026. The fresh output is recorded in `evidence/week07/test-results.txt`, and the additional results are documented in `evidence/week07/evidence-record.md`. The ordinary full test suite and full race-enabled acceptance suite also passed on that date. `go build ./...`, `go vet ./...` and `go mod verify` completed successfully.
 
 ## Week 8 — Deployment preparation, configuration and storage recovery
 
