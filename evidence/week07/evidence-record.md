@@ -102,7 +102,7 @@ The temporary-file and rename approach was tested on macOS only. The tests do no
 
 A generic source reader blocked inside `Read` cannot always be interrupted by checking its context. Network adapters need suitable read cancellation or deadlines.
 
-The original Week 7 checkpoint and tag remain unchanged. Later Week 7 test improvements are recorded separately from that checkpoint. The 30 November HTTP test enhancement is being reviewed and will be recorded only after its final verification and commit. Earlier tags remain unchanged.
+The original Week 7 checkpoint and tag remain unchanged. The additional HTTP event tests and supporting evidence were verified and committed on 30 November 2026 in follow-up commit 983d02c. This commit is separate from the original Week 7 checkpoint. Earlier tags remain unchanged.
 
 ## Sources and AI-use acknowledgement
 
