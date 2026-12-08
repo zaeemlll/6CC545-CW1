@@ -1,230 +1,244 @@
 # 6CC545 CW2 — Distributed Applications and Web Services
 
+## Project overview
+
+This project implements a distributed file service in Go. The CW2 deployment runs three nodes that communicate over a private Docker network.
+
+The secure deployment provides HTTPS for client requests, JWT authentication for the public API, mutual TLS for private peer communication, persistent file storage, peer membership, and versioned file reconciliation.
+
+The repository also includes non-secure local development scripts and a separate three-node development deployment. These are for testing and should not be confused with the secure deployment.
+
 ## Prerequisites
 
-- Go 1.23 or later.
-- Git, if cloning the repository.
-- A terminal with a POSIX-compatible shell.
-- Docker Engine and Docker Compose v2 for the container deployment.
+- Go 1.23 or later for local development.
+- Git.
+- Docker Engine and the Docker Compose plugin.
+- A POSIX-compatible shell for the `.sh` scripts.
+- `curl` for HTTP checks.
+- PowerShell for the `.ps1` scripts on Windows.
 
-The Go module declares Go 1.23.0. The application was developed and tested locally on macOS using Go 1.27.1 (darwin/amd64). Generated Protocol Buffers and gRPC files are included in the source. Docker deployment was tested on macOS 14.5 (Intel x86_64) using Docker Desktop 4.99.0, Docker Engine 29.9.3 and Docker Compose v5.7.0. Confirm the Go image version against the staff-approved environment before final submission.
+The Dockerfile currently uses `golang:1.27.3-bookworm` for its build image and `debian:bookworm-slim` for its runtime image. Teaching-team approval of the Go image is still pending.
 
-Clone the repository:
+## Get the project
 
-```bash
-git clone https://github.com/zaeemlll/6CC545-CW1.git
-cd 6CC545-CW1
-```
+Clone the repository and move into its root directory. Replace the placeholder with the repository URL:
+
+    git clone <repository-url>
+    cd 6CC545-CW1
 
 ## Build and test
 
-Run these commands from the repository root:
+Run these commands from the project root:
 
-```bash
-cd source
-go build ./...
-go test ./... -count=1 -timeout 30s
-go test -race ./... -count=1 -timeout 30s
-go test -tags=acceptance ./... -count=1
-go test -race -tags=acceptance ./... -count=1
-go vet ./...
-go mod verify
-```
+    cd source
+    go build ./...
+    go test ./... -count=1 -timeout 20s
+    go test -race ./... -count=1 -timeout 30s
+    go test -race -tags acceptance ./... -count=1 -timeout 120s
+    go vet ./...
+    go mod verify
 
-Expected output: the build, tests, race detector and static analysis complete successfully. Dependency verification reports that all downloaded modules are verified.
+The acceptance tests use the `acceptance` build tag and must be run separately from the normal test suite.
 
-## Start the two nodes
+Alternatively, run the standard build, test and vet checks from the project root:
 
-Run each command in a separate terminal from the repository root.
+    sh source/scripts/check.sh
 
-**Terminal 1 — Node A**
+On Windows, use PowerShell:
 
-```bash
-sh source/scripts/run-node-a.sh
-```
+    .\source\scripts\check.ps1
 
-**Terminal 2 — Node B**
+The check scripts do not replace the separately tagged acceptance-test command.
 
-```bash
-sh source/scripts/run-node-b.sh
-```
+## Secure three-node deployment
 
-Keep both terminals open while testing.
+The secure deployment uses `compose.secure.yaml`. It starts three nodes with HTTPS, JWT authentication for public API requests, and mutual TLS for private peer communication.
 
-## Ports
+### Certificates and JWT signing key
+
+The Compose file expects development credentials in the `secrets-renewed` directory. If setting up a fresh checkout, run this command from the project root:
+
+    cd source && go run ./cmd/devcert -out ../secrets-renewed
+
+The generator refuses to overwrite an existing output directory. Do not run it against a directory that already contains credentials. The generated CA certificate is valid for seven days and the node certificates are valid for 48 hours. When they expire, generate fresh credentials in a new directory and update the Compose file's credential mount paths to match.
+
+The generated directory is local development material. Do not commit or submit private keys, certificates, or JWT signing keys.
+
+### Start the deployment
+
+Run these commands from the project root:
+
+    docker compose -f compose.secure.yaml config --quiet
+    docker compose -f compose.secure.yaml up --build -d
+    docker compose -f compose.secure.yaml ps
+
+To follow the logs:
+
+    docker compose -f compose.secure.yaml logs -f
+
+The three public HTTPS endpoints are:
+
+- Node A: `https://127.0.0.1:8441`
+- Node B: `https://127.0.0.1:8442`
+- Node C: `https://127.0.0.1:8443`
+
+The containers also use internal gRPC port `9443` and private peer HTTPS port `9444`. These internal ports are not published on the host.
+
+Each node has its own persistent Docker volume. The secure Compose configuration stores application files under `/data/files` inside each container.
+
+### Check node health
+
+The `/healthz` endpoint is public and does not require a JWT. Run these commands from the project root:
+
+    curl --cacert secrets-renewed/ca.crt https://127.0.0.1:8441/healthz
+    curl --cacert secrets-renewed/ca.crt https://127.0.0.1:8442/healthz
+    curl --cacert secrets-renewed/ca.crt https://127.0.0.1:8443/healthz
+
+A healthy node returns JSON containing its node ID and `"status":"ok"`.
+
+The `/readyz` endpoint is protected by JWT authentication in secure mode.
+
+### Generate JWTs and access the public API
+
+The public API uses bearer tokens. The supported roles are `reader` and `writer`. A reader token can access read operations; write operations require a writer token.
+
+Generate a reader token and use it to check the status endpoint. Run these commands from the project root:
+
+    TOKEN=$(cd source && go run ./cmd/devtoken -key ../secrets-renewed/jwt.key -role reader -sub demo-reader)
+    curl --cacert secrets-renewed/ca.crt -H "Authorization: Bearer $TOKEN" https://127.0.0.1:8441/v1/status
+    unset TOKEN
+
+Generate a writer token when you need to make an authenticated write request:
+
+    TOKEN=$(cd source && go run ./cmd/devtoken -key ../secrets-renewed/jwt.key -role writer -sub demo-writer)
+
+Use the writer token to update the node status. The accepted values are `healthy` and `degraded`:
+
+    curl --cacert secrets-renewed/ca.crt -X POST https://127.0.0.1:8441/v1/status -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"status":"degraded"}'
+
+The successful response contains the updated status. To restore the original status:
+
+    curl --cacert secrets-renewed/ca.crt -X POST https://127.0.0.1:8441/v1/status -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"status":"healthy"}'
+
+Clear the token from the shell when you have finished:
+
+    unset TOKEN
+
+Do not paste generated tokens into source files, documentation, evidence records, or version control.
+
+The token generator defaults to a five-minute lifetime. It supports lifetimes from one second to fifteen minutes. Tokens use HS256 and the configured issuer `cw2-lab` and audience `cw2-api`.
+
+### Public API routes
+
+The public API is served over HTTPS in the secure deployment. Except for `GET /healthz`, requests require a valid bearer token.
+
+| Route | Method | Purpose |
+|---|---|---|
+| `/healthz` | GET | Public health check |
+| `/readyz` | GET | Protected readiness check |
+| `/v1/status` | GET, POST | Read or update node status |
+| `/v1/peers` | GET, POST | List or register peers |
+| `/v1/files` | GET | List stored file metadata |
+| `/v1/files/{filename}` | GET, POST | Download or upload a file |
+| `/v1/messages` | GET | Read available messages |
+| `/v1/remote-files?peer_id={id}` | GET | Fetch remote file metadata through gRPC |
+| `/v1/events` | POST | Submit an event |
+
+The private peer HTTPS API is separate from the public API. It provides peer announcement, membership and file-transfer endpoints. It requires mutual TLS authentication.
+
+Stored files are limited to 10 MiB. File transfers include size and SHA-256 checks so that received content can be verified.
+
+## Optional non-secure three-node deployment
+
+The repository also provides `compose.yaml` for a three-node development deployment. This configuration uses plain HTTP and does not provide the JWT and TLS protections of `compose.secure.yaml`. Use it only in a controlled development environment.
+
+Start it from the project root:
+
+    docker compose -f compose.yaml config --quiet
+    docker compose -f compose.yaml up --build -d
+    docker compose -f compose.yaml ps
+
+The node endpoints are:
+
+- Node A: `http://127.0.0.1:8081`
+- Node B: `http://127.0.0.1:8082`
+- Node C: `http://127.0.0.1:8083`
+
+Check readiness:
+
+    curl http://127.0.0.1:8081/readyz
+    curl http://127.0.0.1:8082/readyz
+    curl http://127.0.0.1:8083/readyz
+
+This deployment uses separate named data volumes for the three nodes.
+
+## Optional two-node local development
+
+For the earlier local development setup, run the node scripts from the project root in separate terminal windows.
+
+The local development ports are:
 
 | Service | Node A | Node B |
-|---|---|---|
-| HTTP/REST | `127.0.0.1:8081` | `127.0.0.1:8082` |
+|---|---:|---:|
+| HTTP | `127.0.0.1:8081` | `127.0.0.1:8082` |
 | TCP | `127.0.0.1:7001` | `127.0.0.1:7002` |
 | UDP | `127.0.0.1:7101` | `127.0.0.1:7102` |
 | gRPC | `127.0.0.1:9091` | `127.0.0.1:9092` |
 
-## Test the interfaces
+Start the nodes in separate terminal windows:
 
-Run the following commands in a third terminal from the repository root.
+    sh source/scripts/run-node-a.sh
 
-**Check Node A health**
+    sh source/scripts/run-node-b.sh
 
-```bash
-curl -i --max-time 5 http://127.0.0.1:8081/healthz
-```
+These scripts build and start Node A and Node B using local development ports. They do not start the secure three-node deployment.
 
-**Check Node B health**
+## Stop and clean up
 
-```bash
-curl -i --max-time 5 http://127.0.0.1:8082/healthz
-```
+Stop the secure deployment while keeping its named data volumes:
 
-Expected output: HTTP `200` and a JSON response containing the node identity and `ok` status.
+    docker compose -f compose.secure.yaml down
 
-**Read Node A status**
+Remove the secure deployment and its named data volumes:
 
-```bash
-curl -i --max-time 5 http://127.0.0.1:8081/v1/status
-```
+    docker compose -f compose.secure.yaml down -v
 
-**Update Node A status**
+Stop the non-secure development deployment:
 
-```bash
-curl -i --max-time 5 \
-  -X POST http://127.0.0.1:8081/v1/status \
-  -H 'Content-Type: application/json' \
-  -d '{"status":"degraded"}'
-```
+    docker compose -f compose.yaml down
 
-Expected output: a successful response for a valid status value. Invalid JSON, unsupported content types, invalid values and oversized requests should be rejected without corrupting state.
+Remove its named data volumes as well:
 
-**List local file metadata**
+    docker compose -f compose.yaml down -v
 
-```bash
-curl -i --max-time 5 http://127.0.0.1:8081/v1/files
-```
+The `down -v` commands delete the corresponding Docker volumes and the data stored in them. Use them only when you intend to remove that data.
 
-**Register Node B with Node A**
+## Storage, membership and reconciliation
 
-```bash
-curl -i --max-time 5 \
-  -X POST http://127.0.0.1:8081/v1/peers \
-  -H 'Content-Type: application/json' \
-  --data-binary @source/testdata/peer-b.json
-```
+In secure mode, each node stores files persistently. File content is checked using its declared size and SHA-256 digest before it is accepted.
 
-**List registered peers**
+Peer membership uses authenticated announcements. The membership table supports up to 128 peers and uses a four-second expiry period for active registrations. Replay watermarks are persisted under `.cw2-state` in the node's data directory.
 
-```bash
-curl -i --max-time 5 http://127.0.0.1:8081/v1/peers
-```
+The reconciliation process checks registered peers periodically. It retrieves remote file metadata through gRPC and downloads selected file content through the private mutual-TLS peer API.
 
-**Request remote file metadata**
+When two versions of a file conflict:
 
-```bash
-curl -i --max-time 5 \
-  'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b'
-```
+1. The higher logical version takes precedence.
+2. If versions are equal, the higher lexical writer ID takes precedence.
+3. If the same writer and version identify different content, the service treats this as equivocation and rejects the conflicting content.
 
-Expected output: when the peer is registered and its gRPC service is available, the response contains remote file metadata. An unavailable remote service is handled with HTTP `503`; duplicate peer registration is handled with HTTP `409`.
+## Known limitations and development notes
 
-The other interfaces are TCP, UDP and gRPC. Use the project's IPC client and the tests to exercise these interfaces. To see the IPC client's supported options, run:
+- The development certificates and JWT signing key are for controlled lab use, not production deployment.
+- The event bus uses bounded in-memory queues. Event delivery is not a durable event-history service.
+- The non-secure Compose deployment and local node scripts do not provide the security protections of the secure deployment.
+- The Dockerfile's Go base image still requires confirmation against the teaching team's approved version.
+- The public `/v1/remote-files` endpoint returns remote file metadata. File content is transferred separately through the private peer file-transfer endpoint.
 
-```bash
-cd source
-go run ./cmd/ipcclient -h
-```
+## Repository layout
 
-Refer to `docs/api-and-protocols.md` for the supported request formats and protocol details.
-
-## CW2 Docker Compose deployment
-
-The Compose configuration defines three independently configured nodes. Each node has its own identity and named data volume. The services communicate over the Compose network using their service names.
-
-The three-node Docker Compose deployment was tested successfully on the development machine. Each node uses a separate named volume and communicates over the private Compose network. The Go image version should still be checked against the staff-approved environment before final submission.
-
-Validate and build:
-
-    docker compose config --quiet
-    docker build --target test -f Dockerfile .
-    docker build --target acceptance -f Dockerfile .
-
-Start and inspect:
-
-    docker compose up --build -d
-    docker compose ps
-
-Check readiness:
-
-    curl http://localhost:8081/readyz
-    curl http://localhost:8082/readyz
-    curl http://localhost:8083/readyz
-
-Request remote file metadata from node B through node A:
-
-    curl "http://localhost:8081/v1/remote-files?peer_id=node-b"
-
-Stop the deployment:
-
-    docker compose down
-
-This preserves named volumes. To delete the volumes and their data as well:
-
-    docker compose down -v
-
-| Node | Host HTTP port | Data volume |
-|---|---:|---|
-| node-a | 8081 | data-a |
-| node-b | 8082 | data-b |
-| node-c | 8083 | data-c |
-
-The readiness endpoint checks local startup and recovery. It does not prove that every peer is reachable or that file contents have been synchronised.
-
-## Cleanup
-
-Stop Node A and Node B by pressing `Ctrl+C` in each node's terminal. Wait for both processes to exit.
-
-Peer registrations and message state are held in memory and are not preserved across restarts. Committed file contents and metadata can be recovered from the configured local data directory after a restart. Docker named-volume persistence was verified by restarting node-a and retrieving the same file with matching content and SHA-256. The named volumes also remained after docker compose down.
-
-## Known limitations
-
-- The original Week 8 local scripts and `compose.yaml` remain available as a non-secure development deployment. Use `compose.secure.yaml` for the Week 9 TLS and JWT deployment.
-- The secure deployment uses development certificates and a shared lab JWT signing key. These are intended for the closed lab environment, not production use.
-- Peer registrations and message state are held in memory. The file catalogue is rebuilt from committed files in the configured data directory during startup recovery.
-- The remote gRPC API retrieves file metadata. A separate mTLS-protected peer file-transfer helper supports file-content transfer and is covered by unit tests.
-- The project does not yet implement all planned CW2 features, including durable peer membership and the complete peer-to-peer behaviour intended for later weeks.
-
-## Week 9 secure deployment
-
-Week 9 adds a separate secure three-node deployment. The original `compose.yaml` and Week 8 scripts remain available.
-
-### Generate development credentials
-
-From the repository root, run `cd source` followed by `go run ./cmd/devcert -out ../secrets`, then return with `cd ..`.
-
-This creates development certificates for node-a, node-b and node-c, together with a JWT signing key. Keep the `secrets/` directory private. Never commit it or include private keys or tokens in submission evidence.
-
-### Start the secure deployment
-
-Run these commands from the repository root:
-
-```bash
-docker compose -f compose.secure.yaml config --quiet
-docker compose -f compose.secure.yaml up --build -d
-docker compose -f compose.secure.yaml ps
-```
-
-The public HTTPS ports are 8441, 8442 and 8443 for node-a, node-b and node-c respectively. The gRPC port (9443) and private peer HTTPS port (9444) are not published to the host. Nodes communicate over a private Compose network.
-
-### Check HTTPS health
-
-```bash
-curl --cacert secrets/ca.crt https://localhost:8441/healthz
-```
-
-The health endpoint is public. Other protected API routes require a JWT. Read routes require a reader token; write routes require a writer token.
-
-### Stop the secure deployment
-
-```bash
-docker compose -f compose.secure.yaml down
-```
-
-This preserves named data volumes. Use `down -v` only when you intend to delete their data as well.
+- `source/` — Go application, packages, tests and command-line tools.
+- `source/scripts/` — build checks, code generation and local node scripts.
+- `compose.yaml` — non-secure three-node development deployment.
+- `compose.secure.yaml` — secure three-node deployment.
+- `evidence/` — weekly development and testing evidence.

@@ -48,7 +48,7 @@ services:
       GRPC_ADVERTISE: node-a:9443
       PEER_HTTP_ADVERTISE: https://node-a:9444
       PEER_SEEDS: https://node-b:9444,https://node-c:9444
-      DATA_DIR: /data
+      DATA_DIR: /data/files
       SECURITY_MODE: required
       TLS_CERT_FILE: /run/secrets/node.crt
       TLS_KEY_FILE: /run/secrets/node.key
@@ -76,7 +76,7 @@ services:
       GRPC_ADVERTISE: node-b:9443
       PEER_HTTP_ADVERTISE: https://node-b:9444
       PEER_SEEDS: https://node-a:9444,https://node-c:9444
-      DATA_DIR: /data
+      DATA_DIR: /data/files
       SECURITY_MODE: required
       TLS_CERT_FILE: /run/secrets/node.crt
       TLS_KEY_FILE: /run/secrets/node.key
@@ -104,7 +104,7 @@ services:
       GRPC_ADVERTISE: node-c:9443
       PEER_HTTP_ADVERTISE: https://node-c:9444
       PEER_SEEDS: https://node-a:9444,https://node-b:9444
-      DATA_DIR: /data
+      DATA_DIR: /data/files
       SECURITY_MODE: required
       TLS_CERT_FILE: /run/secrets/node.crt
       TLS_KEY_FILE: /run/secrets/node.key

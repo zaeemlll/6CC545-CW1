@@ -1,157 +1,144 @@
-# Week 9 — Secure deployment and communication evidence
+# Week 9 evidence record
 
-## Environment
+**Student number:** 100874830
 
-Operating system: macOS 14.5
+**Week:** Week 9 — Secure deployment and communication
 
-Machine architecture: x86_64 (Intel)
+**Repository URL:** https://github.com/zaeemlll/6CC545-CW1.git
 
-Go version: 1.27.1
+**Branch:** `cw2-development`
 
-Docker deployment: Docker Desktop
+**Immutable tag:** `week09`
 
-## Secure deployment configuration
+**Commit hash:** `fcec228071dfb74ca17b84efd0146890914cead1`
 
-Compose file:
+**Test environment:** macOS 14.5, Intel x86_64, Go 1.27.1, Docker Desktop.
 
-    compose.secure.yaml
+**Compose file:** `compose.secure.yaml`
 
-Services:
+**Deployment services:** `node-a`, `node-b` and `node-c`.
 
-    node-a
-    node-b
-    node-c
+**Historical scope:** This record describes the security implementation and tests at the Week 9 development stage. Features added during Week 10, including persistent membership replay watermarks and versioned file reconciliation, are documented separately in the Week 10 evidence and are not attributed to Week 9.
 
-The secure deployment uses a private Docker network. Only the public HTTPS API ports are published to the host.
+## Commands actually executed
 
-## Secure container status
+The following commands and checks are recorded in the Week 9 evidence.
 
-Command:
+**Secure deployment:**
 
-    docker compose -f compose.secure.yaml ps
+- `docker compose -f compose.secure.yaml ps`
 
-Observed result:
+**HTTPS health check:**
 
-    node-a: Up and healthy, 127.0.0.1:8441 -> 8443
-    node-b: Up and healthy, 127.0.0.1:8442 -> 8443
-    node-c: Up and healthy, 127.0.0.1:8443 -> 8443
+- `curl --cacert secrets/ca.crt -i https://localhost:8441/healthz`
 
-All three secure containers were running and healthy when this status was checked.
+**Automated Go verification:**
 
-The internal gRPC port 9443 and private peer HTTPS port 9444 are not published to the host.
+- `go test ./... -count=1`
+- `go test -tags=acceptance ./... -count=1`
+- `go test -race ./... -count=1`
+- `go test -race -tags=acceptance ./... -count=1`
+- `go build ./...`
+- `go vet ./...`
+- `go mod verify`
 
-## TLS and public API verification
+Docker Compose configuration validation, secure image builds, and the Dockerfile test and acceptance targets were also executed. Their exact command lines should be retained in the supporting terminal evidence if available.
 
-The public API uses HTTPS with certificates signed by the lab certificate authority. The client verifies the server certificate using the CA certificate.
+## Observed results
 
-Health check:
+**Secure deployment**
 
-    curl --cacert secrets/ca.crt -i https://localhost:8441/healthz
+- The three services were `node-a`, `node-b` and `node-c`.
+- All three secure containers were running and healthy when the status was checked.
+- Host port `8441` mapped to node-a's container port `8443`.
+- Host port `8442` mapped to node-b's container port `8443`.
+- Host port `8443` mapped to node-c's container port `8443`.
+- The deployment used a private Docker network.
+- Only the public HTTPS API ports were published to the host.
+- Internal gRPC port `9443` and private peer HTTPS port `9444` were not published to the host.
 
-Result:
+**TLS and public API verification**
 
-    HTTP 200 OK
+- The public API used HTTPS with certificates signed by the lab certificate authority.
+- The client verified the server certificate using the CA certificate.
+- The health request to `https://localhost:8441/healthz` returned HTTP 200 OK.
+- The health endpoint remained accessible without a JWT for liveness checks.
+- A protected request without a bearer token returned HTTP 401 Unauthorized.
+- A request using a valid reader token returned HTTP 200 OK.
+- A reader token attempting a write request returned HTTP 403 Forbidden.
+- A writer-token request reached the relevant API handler. The duplicate peer registration test returned HTTP 409, confirming that the request passed authorisation and reached duplicate validation.
+- Tokens and private keys were excluded from the evidence.
 
-The health endpoint remains accessible without a JWT for liveness checks.
+**JWT authentication**
 
-A protected request without a bearer token returned:
+- JWTs used HS256.
+- Validation covered issuer, audience, expiry, not-before time, subject and role.
+- The configured roles were `reader` for read-only API requests and `writer` for write API requests.
+- Missing or invalid tokens were rejected with HTTP 401.
+- A valid token without the required role was rejected with HTTP 403.
 
-    HTTP 401 Unauthorized
+**Mutual TLS verification**
 
-A request using a valid reader token returned:
+- The gRPC service used TLS client-certificate verification.
+- The service checked the verified peer identity when authorising remote metadata requests.
+- The gRPC service also applied JWT authentication.
+- The private peer HTTPS listener used mutual TLS on port `9444`.
+- A live request to the private peer endpoint without a client certificate was rejected during the TLS handshake with `certificate required`.
+- The gRPC metadata endpoint returned the expected remote node identity.
 
-    HTTP 200 OK
+**Peer file-transfer tests**
 
-A reader token attempting a write request returned:
+- The peer file-transfer helper used mutual TLS.
+- Unit tests verified upload and download, including file content, size and SHA-256 validation.
+- The gRPC `ListFiles` operation returned metadata; it did not transfer file contents.
 
-    HTTP 403 Forbidden
+**Automated verification**
 
-A writer-token request reached the relevant API handler. The duplicate peer registration test returned HTTP 409, confirming that the request passed the authorisation check and reached duplicate validation.
+- The normal Go test suite passed.
+- The acceptance test suite passed.
+- The race-enabled Go test suite passed.
+- The race-enabled acceptance suite passed.
+- `go build ./...` completed without errors.
+- `go vet ./...` completed without errors.
+- `go mod verify` confirmed that all modules were verified.
+- No race errors were reported.
+- Docker Compose configuration validation and secure image builds completed successfully.
+- The Dockerfile test and acceptance targets built successfully and ran the race-enabled Go test suites in the Docker build environment.
 
-Tokens and private keys are intentionally excluded from this evidence.
+## Failure case and diagnosis
 
-## JWT authentication
+A request to the private peer HTTPS endpoint without a client certificate was rejected during the TLS handshake with the message `certificate required`.
 
-JWTs use HS256 and are validated for issuer, audience, expiry, not-before time, subject and role.
+This was an expected security rejection. The private peer listener required a client certificate, so a request without one could not establish the authenticated TLS connection.
 
-The configured roles are:
+The public API authentication checks also produced the expected rejection responses. A request without a bearer token returned HTTP 401, while a reader token attempting a write request returned HTTP 403. A duplicate peer registration using a writer token returned HTTP 409 after passing authorisation and reaching duplicate validation.
 
-    reader — read-only API requests
-    writer — write API requests
+These results demonstrate different stages of request handling: authentication, role authorisation, TLS client-certificate verification and application-level validation.
 
-Missing or invalid tokens are rejected with HTTP 401. A valid token without the required role is rejected with HTTP 403.
+## Design decision and alternative
 
-## Mutual TLS verification
+The secure deployment uses `compose.secure.yaml` to run three Go nodes with HTTPS, JWT authentication and mutual TLS for private peer communication.
 
-The gRPC service uses TLS client-certificate verification and checks the verified peer identity when authorising remote metadata requests. The gRPC service also applies JWT authentication.
+The public API uses TLS certificates signed by the lab certificate authority. Clients verify the server certificate against the CA certificate. JWT authentication provides application-level access control, with separate reader and writer roles. The health endpoint remains accessible without a JWT for liveness checks.
 
-The private peer HTTPS listener uses mutual TLS on port 9444.
+The gRPC service verifies client certificates and checks the authenticated peer identity when authorising remote metadata requests. It also applies JWT authentication. The private peer HTTPS listener uses mutual TLS on port `9444`.
 
-A live request to the private peer endpoint without a client certificate was rejected during the TLS handshake:
+An alternative would be to rely only on the private Docker network and plaintext internal communication. The Week 9 implementation instead uses TLS and certificate identity verification for private peer communication. Docker network isolation limits network exposure, while mTLS provides peer authentication.
 
-    certificate required
+The peer file-transfer helper was tested independently using mTLS. The gRPC `ListFiles` operation continued to provide metadata rather than file contents. The complete automatic versioned reconciliation and file-fetching workflow was added later in Week 10.
 
-The gRPC metadata endpoint was also tested and returned the expected remote node identity.
+## Remaining limitations
 
-## Peer file-transfer tests
+The certificates and shared JWT signing key were development credentials for the closed coursework environment, not production credentials.
 
-The peer file-transfer helper uses mutual TLS. Unit tests verified upload and download, including file content, size and SHA-256 validation.
+At this stage, active peer registrations and message/event state were held in memory. The file catalogue was rebuilt from files in the configured data directory during startup recovery.
 
-The gRPC ListFiles operation returns metadata; it does not transfer file contents.
+The peer file-transfer helper had been tested, but the complete automatic versioned reconciliation and file-fetching workflow was not yet part of the Week 9 implementation. Persistent membership replay protection and versioned reconciliation were added later and are documented in Week 10.
 
-## Automated verification
+The Week 9 unit tests for file transfer did not establish that a complete live file-replication workflow between the deployed nodes had been tested at that stage.
 
-The following checks completed successfully:
+## Sources and AI-use disclosure
 
-    go test ./... -count=1
-    go test -tags=acceptance ./... -count=1
-    go test -race ./... -count=1
-    go test -race -tags=acceptance ./... -count=1
-    go build ./...
-    go vet ./...
-    go mod verify
+I consulted the supplied Week 9 coursework integration guide and related project materials.
 
-Result:
-
-    All test packages passed.
-    No race errors were reported.
-    Build and static analysis completed without errors.
-    All Go modules were verified.
-
-Docker Compose configuration validation and secure image builds also completed successfully.
-
-The Dockerfile test and acceptance targets were built successfully. They ran the race-enabled Go test suites in the Docker build environment.
-
-## Result
-
-HTTPS health check: PASSED
-
-JWT authentication: PASSED
-
-Reader and writer role checks: PASSED
-
-gRPC mutual TLS and peer identity checks: PASSED
-
-Private peer HTTPS client-certificate rejection: PASSED
-
-mTLS file-transfer unit tests: PASSED
-
-Three-node secure deployment: PASSED
-
-Go unit, acceptance and race-enabled test suites: PASSED
-
-Docker configuration validation and image builds: PASSED
-
-## Limitations
-
-The certificates and shared JWT signing key are development credentials for the closed coursework environment, not production credentials.
-
-Peer registrations and message state remain in memory. The file catalogue is rebuilt from files in the configured data directory during startup recovery.
-
-The file-transfer helper is tested, but complete automatic peer-to-peer file replication is not implemented. Durable peer membership is also outstanding.
-
-The successful unit tests for file transfer do not establish that a complete live file-replication workflow between the deployed nodes has been tested.
-
-## Sources and AI assistance
-
-I used the supplied Week 9 coursework integration guide and related project materials. ChatGPT assisted with explanations, troubleshooting, code review and documentation. I ran the commands and checked the reported results.
+ChatGPT assisted with explanations. I ran the commands and checked the reported results.

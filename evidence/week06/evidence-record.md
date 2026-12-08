@@ -10,7 +10,7 @@
 
 **Immutable tag:** `week06`
 
-**Checkpoint commit:** `8e090f4cd9fbbf2519904e580a7a87594aef8de9`
+**Commit hash:** `8e090f4cd9fbbf2519904e580a7a87594aef8de9`
 
 **Go version / OS:** `go1.27.1 darwin/amd64`
 
