@@ -8,9 +8,9 @@
 
 **Branch:** `cw2-development`
 
-**Immutable tag:** `final-cw2` — to be created after final commit
+**Immutable tag:** `final-cw2`
 
-**Commit hash:** [Insert final commit hash]
+**Commit hash:** `b42dd2f09a350d8efef1f749f9849b078baf916d`
 
 **Compose file:** `compose.secure.yaml`
 
