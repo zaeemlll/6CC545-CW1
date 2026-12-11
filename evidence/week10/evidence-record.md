@@ -461,3 +461,67 @@ An alternative would be to rely only on each node's local storage and expose rem
 I used the supplied CW2 coursework brief, Week 10 workbook, integration guidance and project materials.
 
 ChatGPT assisted with explanations. I ran the commands and checked the reported results.
+
+## Additional deterministic conflict-resolution verification (10 December 2026)
+
+This additional runtime check was completed after the historical `week10` tag. It was run against the uncommitted working tree recorded in the transcript, not against the historical tagged commit.
+
+**Command actually executed:**
+
+```bash
+CW2_CONFLICT_TRANSCRIPT=evidence/week10/conflict-run-final-acceptance-7.txt CW2_TEST_BASE_PORT=18641 bash scripts/week10-conflict-check.sh
+```
+
+**Transcript:** `evidence/week10/conflict-run-final-acceptance-7.txt`
+
+**Observed results:**
+
+- Run A started node-b before node-c. All three nodes converged on node-c version-5 content.
+- Run B started node-c before node-b. All three nodes converged on node-c version-5 content.
+- All three nodes finished with version 5, writer `node-c`, and SHA-256 `929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf`.
+- Additional anti-entropy checks confirmed convergence in both runs.
+- `TestPlanSelectsHigherVersionAndWriterID` passed, including higher-version precedence and higher writer-ID precedence at equal versions.
+- `TestPlanRejectsEquivocation` passed.
+- Both Compose projects stopped and their containers and networks were removed without deleting their named data volumes.
+- `bash -n scripts/week10-conflict-check.sh` and `git diff --check` passed.
+
+The run used host ports 18641–18643. The old `cw2-conflict-port18541_data-b` volume was preserved and was not reused by either scenario.
+
+This is additional working-tree verification. It does not change the historical `week10` tag or its commit hash.
+## Additional final-acceptance conflict verification (11 December 2026)
+
+This verification was completed after the historical `week10` tag. It
+used the uncommitted working tree based on
+`ec602d6c3102edc22dcefbe15561f7977ce623cf`.
+
+**Command actually executed — from the project root:**
+
+```bash
+CW2_FINAL_PROJECT=cw2-final-acceptance-20261211 \
+CW2_ACCEPTANCE_TRANSCRIPT=evidence/final/acceptance-run-complete-20261211.txt \
+CW2_FINAL_CONFLICT_TRANSCRIPT=evidence/week10/conflict-run-final-acceptance-complete-20261211.txt \
+CW2_CONFLICT_PROJECT_A=cw2-conflict-final-acceptance-20261211-a \
+CW2_CONFLICT_PROJECT_B=cw2-conflict-final-acceptance-20261211-b \
+CW2_TEST_BASE_PORT=18451 \
+bash scripts/final-acceptance.sh
+```
+
+**Observed results:**
+
+- Both conflict arrival orders converged on node-c version-5 content.
+- The selected content had SHA-256
+  `929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf`.
+- Higher-version precedence, equal-version writer-ID precedence and
+  equivocation tests passed.
+- The final acceptance run completed, including the conflict checks.
+- Conflict containers and networks were removed; named data volumes
+  were retained.
+
+**Transcripts:**
+
+- `evidence/final/acceptance-run-complete-20261211.txt`
+- `evidence/week10/conflict-run-final-acceptance-complete-20261211.txt`
+
+Staticcheck was not run because installation was blocked by the Go module
+proxy. This is post-tag working-tree verification; it does not alter the
+historical `week10` tag. No final commit, push, tag or archive was created.

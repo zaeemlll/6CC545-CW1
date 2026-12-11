@@ -123,6 +123,76 @@ func TestStoredFileUploadDownloadAndEvent(t *testing.T) {
 	}
 }
 
+func TestStoredFileTenMiBUploadBoundary(t *testing.T) {
+	const limit int64 = 10 << 20
+
+	store, err := storage.New(t.TempDir(), limit)
+	if err != nil {
+		t.Fatalf("create storage: %v", err)
+	}
+	if err := store.EnableVersioning("node-a"); err != nil {
+		t.Fatalf("enable storage versioning: %v", err)
+	}
+	if err := store.Recover(context.Background()); err != nil {
+		t.Fatalf("recover versioned storage: %v", err)
+	}
+
+	bus, err := events.New(4)
+	if err != nil {
+		t.Fatalf("create event bus: %v", err)
+	}
+	t.Cleanup(func() { _ = bus.Close() })
+
+	handler := StoredFile(store, bus, "node-a", limit)
+
+	exact := bytes.Repeat([]byte("x"), int(limit))
+	sum := sha256.Sum256(exact)
+
+	request := httptest.NewRequest(
+		http.MethodPost, "/v1/files/exact-limit.bin", bytes.NewReader(exact),
+	)
+	request.Header.Set("X-File-Size", strconv.FormatInt(limit, 10))
+	request.Header.Set("X-File-SHA256", hex.EncodeToString(sum[:]))
+
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+
+	if response.Code != http.StatusCreated {
+		t.Fatalf("exact-limit upload status = %d, want %d; body: %s",
+			response.Code, http.StatusCreated, response.Body.String())
+	}
+
+	reader, metadata, err := store.Open("exact-limit.bin")
+	if err != nil {
+		t.Fatalf("open exact-limit file: %v", err)
+	}
+	_ = reader.Close()
+
+	if metadata.Size != limit {
+		t.Fatalf("stored size = %d, want %d", metadata.Size, limit)
+	}
+
+	over := bytes.Repeat([]byte("x"), int(limit+1))
+	overRequest := httptest.NewRequest(
+		http.MethodPost, "/v1/files/over-limit.bin", bytes.NewReader(over),
+	)
+	overRequest.Header.Set("X-File-Size", strconv.FormatInt(limit+1, 10))
+	overSum := sha256.Sum256(over)
+	overRequest.Header.Set("X-File-SHA256", hex.EncodeToString(overSum[:]))
+
+	overResponse := httptest.NewRecorder()
+	handler.ServeHTTP(overResponse, overRequest)
+
+	if overResponse.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("over-limit upload status = %d, want %d; body: %s",
+			overResponse.Code, http.StatusRequestEntityTooLarge, overResponse.Body.String())
+	}
+
+	if _, _, err := store.Open("over-limit.bin"); err == nil {
+		t.Fatal("over-limit file was stored")
+	}
+}
+
 func TestStoredFileRejectsInvalidDigestWithoutEvent(t *testing.T) {
 	h, sub := newStoredFileTestHandler(t)
 

@@ -1,0 +1,52 @@
+===== WEEK 6 EVENT BUS SUPPLEMENTARY VERIFICATION =====
+Fri Dec 11 12:26:20 UTC 2026
+
+===== SOURCE REVISION =====
+ec602d6c3102edc22dcefbe15561f7977ce623cf
+
+===== GO ENVIRONMENT =====
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+clang
+
+===== ACCEPTANCE TESTS =====
+=== RUN   TestTwoSubscribersAndTopics
+--- PASS: TestTwoSubscribersAndTopics (0.00s)
+=== RUN   TestSlowSubscriberDropsNewest
+--- PASS: TestSlowSubscriberDropsNewest (0.00s)
+=== RUN   TestCancelAndCloseAreIdempotent
+--- PASS: TestCancelAndCloseAreIdempotent (0.00s)
+=== RUN   TestPublishCancelCloseConcurrent
+--- PASS: TestPublishCancelCloseConcurrent (0.00s)
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/cancel
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/close
+--- PASS: TestBufferedEventsDrainAfterCancelAndClose (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/cancel (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/close (0.00s)
+=== RUN   TestTwentyEventsFastAndSlowSubscribers
+--- PASS: TestTwentyEventsFastAndSlowSubscribers (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	0.498s
+
+===== RACE-ENABLED ACCEPTANCE TESTS =====
+=== RUN   TestTwoSubscribersAndTopics
+--- PASS: TestTwoSubscribersAndTopics (0.00s)
+=== RUN   TestSlowSubscriberDropsNewest
+--- PASS: TestSlowSubscriberDropsNewest (0.00s)
+=== RUN   TestCancelAndCloseAreIdempotent
+--- PASS: TestCancelAndCloseAreIdempotent (0.00s)
+=== RUN   TestPublishCancelCloseConcurrent
+--- PASS: TestPublishCancelCloseConcurrent (0.00s)
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/cancel
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/close
+--- PASS: TestBufferedEventsDrainAfterCancelAndClose (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/cancel (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/close (0.00s)
+=== RUN   TestTwentyEventsFastAndSlowSubscribers
+--- PASS: TestTwentyEventsFastAndSlowSubscribers (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	1.790s

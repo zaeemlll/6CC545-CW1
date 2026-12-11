@@ -9,7 +9,7 @@ import (
 
 const (
 	forwardSendTimeout = 2 * time.Second
-	forwardMaxAttempts = 2
+	forwardMaxAttempts = 3
 )
 
 // Forward creates a subscription and forwards events from its topic.

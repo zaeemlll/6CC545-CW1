@@ -11,7 +11,7 @@ import (
 
 func TestGenerateAndRefuseOverwrite(t *testing.T) {
 	d := filepath.Join(t.TempDir(), "secrets")
-	if e := generate(d); e != nil {
+	if e := generate(d, "CW2 local teaching CA"); e != nil {
 		t.Fatal(e)
 	}
 	caPEM, e := os.ReadFile(filepath.Join(d, "ca.crt"))
@@ -46,7 +46,7 @@ func TestGenerateAndRefuseOverwrite(t *testing.T) {
 	if block == nil {
 		t.Fatal("PEM")
 	}
-	if e := generate(d); e == nil {
+	if e := generate(d, "CW2 local teaching CA"); e == nil {
 		t.Fatal("overwrote keys")
 	}
 }

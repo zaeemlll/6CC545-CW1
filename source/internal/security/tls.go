@@ -58,7 +58,7 @@ func ServerTLS(certFile, keyFile, caFile string, requireClient bool) (*tls.Confi
 	}
 
 	cfg := &tls.Config{
-		MinVersion:   tls.VersionTLS12,
+		MinVersion:   tls.VersionTLS13,
 		Certificates: []tls.Certificate{cert},
 		ClientCAs:    pool,
 	}
@@ -86,7 +86,7 @@ func ClientTLS(certFile, keyFile, caFile, serverName string) (*tls.Config, error
 	}
 
 	return &tls.Config{
-		MinVersion:   tls.VersionTLS12,
+		MinVersion:   tls.VersionTLS13,
 		Certificates: []tls.Certificate{cert},
 		RootCAs:      pool,
 		ServerName:   serverName,

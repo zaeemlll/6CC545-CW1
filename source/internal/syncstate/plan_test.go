@@ -115,6 +115,29 @@ func TestPlanRejectsEquivocation(t *testing.T) {
 	}
 }
 
+func TestPlanWithConflictsReturnsBothEquivocalRecords(t *testing.T) {
+	local := testVersioned("file.txt", 2, "node-a", "a")
+	remote := testVersioned("file.txt", 2, "node-a", "b")
+
+	result, err := PlanWithConflicts([]Versioned{local}, []Versioned{remote})
+	if err != nil {
+		t.Fatalf("PlanWithConflicts returned error: %v", err)
+	}
+	if len(result.Downloads) != 0 {
+		t.Fatalf("equivocal file was scheduled for download: %#v", result.Downloads)
+	}
+	if len(result.Conflicts) != 1 {
+		t.Fatalf("got %d conflicts, want 1: %#v", len(result.Conflicts), result.Conflicts)
+	}
+	conflict := result.Conflicts[0]
+	if conflict.Local != local {
+		t.Fatalf("local conflict record = %+v, want %+v", conflict.Local, local)
+	}
+	if conflict.Remote != remote {
+		t.Fatalf("remote conflict record = %+v, want %+v", conflict.Remote, remote)
+	}
+}
+
 func TestPlanRejectsInvalidMetadata(t *testing.T) {
 	invalid := testVersioned("file.txt", 0, "node-a", "a")
 

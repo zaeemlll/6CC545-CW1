@@ -63,8 +63,8 @@ func TestMutualTLSIdentityAndNegativePaths(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if sc.ClientAuth != tls.RequireAndVerifyClientCert || sc.MinVersion < tls.VersionTLS12 {
-		t.Fatal("server policy")
+	if sc.ClientAuth != tls.RequireAndVerifyClientCert || sc.MinVersion != tls.VersionTLS13 {
+		t.Fatal("server policy must require TLS 1.3 minimum")
 	}
 	s := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") }))
 	s.TLS = sc
@@ -74,8 +74,8 @@ func TestMutualTLSIdentityAndNegativePaths(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if cc.InsecureSkipVerify || cc.MinVersion < tls.VersionTLS12 {
-		t.Fatal("client policy")
+	if cc.InsecureSkipVerify || cc.MinVersion != tls.VersionTLS13 {
+		t.Fatal("client policy must require TLS 1.3 minimum")
 	}
 	call := func(c *tls.Config) error {
 		tr := &http.Transport{TLSClientConfig: c}
@@ -91,6 +91,11 @@ func TestMutualTLSIdentityAndNegativePaths(t *testing.T) {
 	}
 	if e = call(cc); e != nil {
 		t.Fatalf("valid mTLS %v", e)
+	}
+	tls12 := cc.Clone()
+	tls12.MaxVersion = tls.VersionTLS12
+	if e = call(tls12); e == nil {
+		t.Fatal("TLS 1.2 connection accepted; TLS 1.3 is required")
 	}
 	bad := cc.Clone()
 	bad.ServerName = "wrong-node"

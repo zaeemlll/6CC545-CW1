@@ -344,3 +344,122 @@ func TestVersionedPeerFileUploadAndDownloadPreserveMetadata(t *testing.T) {
 		t.Fatalf("rejected download changed stored metadata: %+v", storedAfterMismatch)
 	}
 }
+
+func TestDownloadForQuarantinePreservesLiveFile(t *testing.T) {
+	cfg, serverCert, serverKey, _, caPath := peerTransferTLSConfig(t)
+
+	serverStore, err := storage.New(t.TempDir(), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	localStore, err := storage.New(t.TempDir(), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := serverStore.EnableVersioning("node-b"); err != nil {
+		t.Fatal(err)
+	}
+	if err := localStore.EnableVersioning("node-a"); err != nil {
+		t.Fatal(err)
+	}
+	for _, store := range []*storage.Store{serverStore, localStore} {
+		if err := store.Recover(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	localContent := []byte("original local content")
+	remoteContent := []byte("conflicting remote content")
+
+	localSum := sha256.Sum256(localContent)
+	localMetadata, err := localStore.PutLocalVersioned(
+		context.Background(),
+		"report.txt",
+		bytes.NewReader(localContent),
+		int64(len(localContent)),
+		hex.EncodeToString(localSum[:]),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	remoteSum := sha256.Sum256(remoteContent)
+	remoteMetadata := storage.Metadata{
+		Name:     "report.txt",
+		Size:     int64(len(remoteContent)),
+		SHA256:   hex.EncodeToString(remoteSum[:]),
+		Version:  localMetadata.Version,
+		WriterID: localMetadata.WriterID,
+	}
+	if _, err := serverStore.PutVersioned(
+		context.Background(),
+		"report.txt",
+		bytes.NewReader(remoteContent),
+		remoteMetadata,
+	); err != nil {
+		t.Fatalf("seed conflicting remote version: %v", err)
+	}
+
+	registry := state.NewRegistry()
+	if err := registry.Add(model.Peer{
+		ID:          "node-a",
+		HTTPAddress: "127.0.0.1:8081",
+		GRPCAddress: "127.0.0.1:9091",
+		Status:      "online",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	serverTLS, err := security.ServerTLS(serverCert, serverKey, caPath, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewUnstartedServer(
+		httpapi.PeerFiles(serverStore, registry, 1024),
+	)
+	server.TLS = serverTLS
+	server.StartTLS()
+	defer server.Close()
+
+	address := server.Listener.Addr().(*net.TCPAddr)
+	peerURL := "https://localhost:" + strconv.Itoa(address.Port)
+
+	id, err := DownloadForQuarantine(
+		context.Background(),
+		peerURL,
+		"localhost",
+		"report.txt",
+		localStore,
+		3*time.Second,
+		cfg,
+		localMetadata,
+		remoteMetadata,
+	)
+	if err != nil {
+		t.Fatalf("DownloadForQuarantine failed: %v", err)
+	}
+	if id == "" {
+		t.Fatal("DownloadForQuarantine returned an empty quarantine ID")
+	}
+
+	file, storedMetadata, err := localStore.Open("report.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+
+	actual, err := io.ReadAll(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(actual, localContent) {
+		t.Fatalf("live file changed: got %q, want %q", actual, localContent)
+	}
+	if storedMetadata.SHA256 != localMetadata.SHA256 ||
+		storedMetadata.Version != localMetadata.Version ||
+		storedMetadata.WriterID != localMetadata.WriterID {
+		t.Fatalf("live metadata changed: got %+v, want %+v",
+			storedMetadata, localMetadata)
+	}
+}

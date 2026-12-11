@@ -144,3 +144,80 @@ func TestWeek10_ServerClosesStalledTCPFrame(t *testing.T) {
 		t.Fatal("server shutdown hung")
 	}
 }
+
+func TestServeTCPAcceptsMessageAfter64IdleConnections(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	received := make(chan Message, 1)
+	done := make(chan error, 1)
+	go func() {
+		done <- ServeTCP(ctx, ln, "node-b", 2*time.Second, func(m Message) {
+			received <- m
+		})
+	}()
+
+	idle := make([]net.Conn, 64)
+	for i := range idle {
+		idle[i], err = net.DialTimeout("tcp", ln.Addr().String(), time.Second)
+		if err != nil {
+			for _, c := range idle[:i] {
+				if c != nil {
+					_ = c.Close()
+				}
+			}
+			t.Fatalf("open idle connection %d: %v", i+1, err)
+		}
+	}
+	defer func() {
+		for _, c := range idle {
+			_ = c.Close()
+		}
+	}()
+
+	// Allow the server to accept the idle connections before sending
+	// the valid request on a further connection.
+	time.Sleep(100 * time.Millisecond)
+
+	message := Message{
+		Version:   Version,
+		RequestID: "after64",
+		NodeID:    "node-a",
+		Text:      "valid message",
+	}
+	op, stop := context.WithTimeout(ctx, time.Second)
+	defer stop()
+
+	ack, err := SendTCP(op, ln.Addr().String(), message, time.Second)
+	if err != nil {
+		t.Fatalf("valid message after 64 idle connections failed: %v", err)
+	}
+	if ack.Receiver != "node-b" || ack.RequestID != message.RequestID || !ack.Accepted {
+		t.Fatalf("unexpected acknowledgement: %+v", ack)
+	}
+
+	select {
+	case got := <-received:
+		if got != message {
+			t.Fatalf("received %+v, want %+v", got, message)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("server did not deliver message after 64 idle connections")
+	}
+
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("server shutdown: %v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("server did not shut down")
+	}
+}

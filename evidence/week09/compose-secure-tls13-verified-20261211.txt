@@ -1,0 +1,155 @@
+Week 9 secure deployment verification
+Date: 2026-12-11T11:58:36Z
+Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+Host ports: 18461, 18462, 18463
+
+$ Check Docker Compose and Go
+Docker Compose version v5.8.1
+go1.27.1
+
+$ Check isolated Week 9 Docker resources and preserve existing data volumes
+No existing Week 9 containers, networks or volumes.
+
+$ Validate and reuse the existing private certificate set
+secrets-renewed/node-a/server.crt: OK
+node-a: certificate, identity, validity and key match verified.
+secrets-renewed/node-b/server.crt: OK
+node-b: certificate, identity, validity and key match verified.
+secrets-renewed/node-c/server.crt: OK
+node-c: certificate, identity, validity and key match verified.
+Existing CA and JWT key are present. No credentials were regenerated.
+
+$ Generate reader and writer JWTs without printing them
+Reader and writer tokens created in a private temporary directory.
+
+$ Validate secure Compose configuration
+      SECURITY_MODE: required
+      SECURITY_MODE: required
+      SECURITY_MODE: required
+
+$ Build and start the isolated three-node deployment
+ Image cw2-week09-tls13-verified-node-a Building 
+ Image cw2-week09-tls13-verified-node-b Building 
+ Image cw2-week09-tls13-verified-node-c Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.92kB done
+#1 DONE 0.0s
+
+#2 [node-c internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.15kB 0.0s done
+#2 DONE 0.0s
+
+#3 [node-b internal] load metadata for docker.io/library/debian:bookworm-slim
+#3 DONE 0.1s
+
+#4 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#4 DONE 0.1s
+
+#5 [node-c internal] load .dockerignore
+#5 transferring context: 209B done
+#5 DONE 0.0s
+
+#6 [node-c build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 resolve docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 done
+#6 DONE 0.0s
+
+#7 [node-c runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#7 resolve docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e done
+#7 DONE 0.0s
+
+#8 [node-c internal] load build context
+#8 transferring context: 9.65kB 0.0s done
+#8 DONE 0.0s
+
+#9 [node-b runtime 4/5] COPY --from=build /out/probe /app/probe
+#9 CACHED
+
+#10 [node-b build 5/7] COPY source/ ./
+#10 CACHED
+
+#11 [node-b build 6/7] RUN mkdir -p /out && CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#11 CACHED
+
+#12 [node-b build 2/7] WORKDIR /src
+#12 CACHED
+
+#13 [node-b build 4/7] RUN go mod download
+#13 CACHED
+
+#14 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#14 CACHED
+
+#15 [node-b build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#15 CACHED
+
+#16 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#16 CACHED
+
+#17 [node-b build 3/7] COPY source/go.mod source/go.sum ./
+#17 CACHED
+
+#18 [node-b runtime 5/5] WORKDIR /app
+#18 CACHED
+
+#19 [node-b] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:350d8a10f977a2d51481a5becb1ccf66278ac61b311172acdf6f8f3f15b8a233 0.0s done
+#19 exporting config sha256:ae1b32f5837a5b683604c7483f88e5c1ccf0d33df274add50b825727b5c902ac 0.0s done
+#19 exporting attestation manifest sha256:22c66c6ad5cb08740d987ec4d8e3a0270ba746d8826a8bd9ba7aaae2b0b773ae 0.0s done
+#19 exporting manifest list sha256:1a51ea176fb1367cb1078b891edb43482db2a6bacab398bfee973e1a829e6681 0.0s done
+#19 naming to docker.io/library/cw2-week09-tls13-verified-node-b:latest done
+#19 unpacking to docker.io/library/cw2-week09-tls13-verified-node-b:latest done
+#19 DONE 0.1s
+
+#20 [node-a] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:4a80cee0dd1a39ad7eae76a66967449ff4b8a3e5fb74564f4f95c28626c41abb 0.0s done
+#20 exporting config sha256:a54396b605a3674d6992fdaca153cd9bd8ae7619faf4189b42809b84b59dcf12 0.0s done
+#20 exporting attestation manifest sha256:366877bb3f7aba73a4db9ae969f626a15ebe857b11263f1057a31fe821bb0fb1 0.0s done
+#20 exporting manifest list sha256:35a97e6602f92d79b591c6612ebda57d517841cac65b0e8eed4cd0eefc118628 0.0s done
+#20 naming to docker.io/library/cw2-week09-tls13-verified-node-a:latest done
+#20 unpacking to docker.io/library/cw2-week09-tls13-verified-node-a:latest done
+#20 DONE 0.1s
+
+#21 [node-c] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:e94376fbdfe6b393219ece9f12d7f2a30c568947564d543db7127c3c6ddf283e 0.0s done
+#21 exporting config sha256:782eadf8317fbdf07d7d927f5d9dc64d7f5a4b48947300a788052c2f39c778c0 0.0s done
+#21 exporting attestation manifest sha256:8466a7bf75d367e20476a807567016f4040951b99afef107cdcc63e2360ea91e 0.0s done
+#21 exporting manifest list sha256:149899b0e84dc2cc382a252642dd4116ad8f0bc20d74f1dbc3434ecc99be19b4 0.0s done
+#21 naming to docker.io/library/cw2-week09-tls13-verified-node-c:latest done
+#21 unpacking to docker.io/library/cw2-week09-tls13-verified-node-c:latest done
+#21 DONE 0.1s
+
+#22 [node-a] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-b] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-c] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-week09-tls13-verified-node-c Built 
+ Image cw2-week09-tls13-verified-node-a Built 
+ Image cw2-week09-tls13-verified-node-b Built 
+ Volume cw2-week09-tls13-verified_data-c Creating 
+ Network cw2-week09-tls13-verified_peers Creating 
+ Volume cw2-week09-tls13-verified_data-b Creating 
+ Volume cw2-week09-tls13-verified_data-a Creating 
+ Volume cw2-week09-tls13-verified_data-b Created 
+ Volume cw2-week09-tls13-verified_data-a Created 
+ Volume cw2-week09-tls13-verified_data-c Created 
+ Network cw2-week09-tls13-verified_peers Created 
+ Container cw2-week09-tls13-verified-node-c-1 Creating 
+ Container cw2-week09-tls13-verified-node-b-1 Creating 
+ Container cw2-week09-tls13-verified-node-a-1 Creating 
+ Container cw2-week09-tls13-verified-node-c-1 Created 
+ Container cw2-week09-tls13-verified-node-b-1 Created 
+ Container cw2-week09-tls13-verified-node-a-1 Created 
+ Container cw2-week09-tls13-verified-node-a-1 Starting 
+ Container cw2-week09-tls13-verified-node-b-1 Starting 
+ Container cw2-week09-tls13-verified-node-c-1 Starting 
+ Container cw2-week09-tls13-verified-node-b-1 Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint cw2-week09-tls13-verified-node-b-1 (5e5f7bd1309cdcc6a42c015446379f88f399f8693c491e9385ce35e6d11f2e2f): Bind for 127.0.0.1:18462 failed: port is already allocated 
+ Container cw2-week09-tls13-verified-node-a-1 interrupted by the failure of Container cw2-week09-tls13-verified-node-b-1 
+ Container cw2-week09-tls13-verified-node-c-1 interrupted by the failure of Container cw2-week09-tls13-verified-node-b-1 
+Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint cw2-week09-tls13-verified-node-b-1 (5e5f7bd1309cdcc6a42c015446379f88f399f8693c491e9385ce35e6d11f2e2f): Bind for 127.0.0.1:18462 failed: port is already allocated

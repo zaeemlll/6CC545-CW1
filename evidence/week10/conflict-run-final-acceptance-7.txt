@@ -1,0 +1,356 @@
+Date: 2026-12-10T17:01:51Z
+Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+WARNING: uncommitted changes outside evidence:
+ M compose.secure.yaml
+ M compose.yaml
+ D docs/cw2-architecture.jpeg
+ M docs/test-results.txt
+ M docs/threat-model.md
+ M evidence/final-integration/cw2-evidence-record.md
+ M evidence/week08/docker-environment.md
+ M evidence/week08/evidence-record.md
+ M evidence/week10/evidence-record.md
+ M implementation-log.md
+ M scripts/final-acceptance.sh
+ M scripts/week08-compose-check.sh
+ M scripts/week09-security-check.sh
+ M scripts/week10-conflict-check.sh
+ M source/cmd/devcert/main.go
+ M source/cmd/devcert/main_test.go
+ M source/internal/app/reconcile.go
+ M source/internal/app/stage.go
+ M source/internal/events/bridge.go
+ M source/internal/httpapi/peer_membership.go
+ M source/internal/peerfiles/client.go
+ M source/internal/peerfiles/client_test.go
+ M source/internal/storage/version_store.go
+ M source/internal/syncstate/plan.go
+ M source/internal/syncstate/plan_test.go
+?? docs/cw2-architecture.png
+?? evidence/final/
+?? evidence/week08/compose-run.txt
+?? evidence/week09/compose-secure-partial-failed.txt
+?? evidence/week09/compose-secure-peer-host-failed.txt
+?? evidence/week09/compose-secure-preflight-failed.txt
+?? evidence/week09/compose-secure-remote-failed.txt
+?? evidence/week09/compose-secure-run.txt
+?? evidence/week09/compose-secure-tls-failed.txt
+?? evidence/week10/conflict-run-current-acceptance-2.txt
+?? evidence/week10/conflict-run-current-acceptance.txt
+?? evidence/week10/conflict-run-final-acceptance-2.txt
+?? evidence/week10/conflict-run-final-acceptance-3.txt
+?? evidence/week10/conflict-run-final-acceptance-6.txt
+?? evidence/week10/conflict-run-final-acceptance-7.txt
+?? evidence/week10/conflict-run-final-acceptance.txt
+?? evidence/week10/conflict-run-port-collision.txt
+?? evidence/week10/conflict-run-preflight-failed.txt
+?? evidence/week10/conflict-run-previous.txt
+?? evidence/week10/conflict-run-rerun.txt
+?? source/internal/app/name_lock.go
+?? source/internal/app/name_lock_test.go
+?? source/internal/app/reconcile_integration_test.go
+?? source/internal/app/state_migration.go
+?? source/internal/app/state_migration_test.go
+?? source/internal/httpapi/diagnostics.go
+?? source/internal/httpapi/diagnostics_test.go
+?? source/internal/observability/
+?? source/internal/storage/quarantine.go
+?? source/internal/storage/quarantine_test.go
+
+$ Check isolated cw2-conflict-week10-final-current-c project before using it
+ok: no existing containers, volumes or networks for cw2-conflict-week10-final-current-c
+
+$ Check isolated cw2-conflict-week10-final-current-d project before using it
+ok: no existing containers, volumes or networks for cw2-conflict-week10-final-current-d
+
+$ go env GOVERSION
+go1.27.1
+
+$ docker compose version
+Docker Compose version v5.8.1
+Reader and writer tokens issued privately; tokens are not printed.
+
+node-b version-5 SHA-256: e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+node-c version-5 SHA-256: 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+Expected winner: version 5, writer node-c
+
+################ Run A: arrival order node-b then node-c
+
+$ Validate Compose configuration for cw2-conflict-week10-final-current-c
+valid
+
+$ Build the three-node image for cw2-conflict-week10-final-current-c
+ Image cw2-conflict-week10-final-current-c-node-b Building 
+ Image cw2-conflict-week10-final-current-c-node-c Building 
+ Image cw2-conflict-week10-final-current-c-node-a Building 
+ Image cw2-conflict-week10-final-current-c-node-a Built 
+ Image cw2-conflict-week10-final-current-c-node-b Built 
+ Image cw2-conflict-week10-final-current-c-node-c Built 
+built
+
+$ Start node-b alone
+ Network cw2-conflict-week10-final-current-c_peers Creating 
+ Volume cw2-conflict-week10-final-current-c_data-b Creating 
+ Volume cw2-conflict-week10-final-current-c_data-b Created 
+ Network cw2-conflict-week10-final-current-c_peers Created 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Creating 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Created 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Starting 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+
+$ Check isolated node-b metadata
+node-b same.txt version 5 writer node-b sha256 e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+PASS: node-b has version 5, writer node-b, expected SHA-256
+
+$ Stop isolated node-b
+ Container cw2-conflict-week10-final-current-c-node-b-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Stopped 
+
+$ Start node-c alone
+ Volume cw2-conflict-week10-final-current-c_data-c Creating 
+ Volume cw2-conflict-week10-final-current-c_data-c Created 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Creating 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Created 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Starting 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+
+$ Check isolated node-c metadata
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+
+$ Stop isolated node-c
+ Container cw2-conflict-week10-final-current-c-node-c-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Stopped 
+
+$ Start empty node-a
+ Volume cw2-conflict-week10-final-current-c_data-a Creating 
+ Volume cw2-conflict-week10-final-current-c_data-a Created 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Creating 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Created 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Starting 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Started 
+ok: 1 node(s) healthy
+node-a same.txt absent
+
+$ Start node-b first
+ Container cw2-conflict-week10-final-current-c-node-b-1 Starting 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Started 
+ok: 2 node(s) healthy
+node-a same.txt version 5 writer node-b sha256 e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+node-a content: content written by node-b at version 5
+
+
+$ Start node-c second
+ Container cw2-conflict-week10-final-current-c-node-c-1 Starting 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Started 
+ok: 3 node(s) healthy
+
+$ Wait for all nodes to converge on node-c's version-5 copy
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Verify metadata and content on every node
+node-a same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-a has version 5, writer node-c, expected SHA-256
+node-a content: content written by node-c at version 5
+
+node-b same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-b has version 5, writer node-c, expected SHA-256
+node-b content: content written by node-c at version 5
+
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+node-c content: content written by node-c at version 5
+
+
+$ Allow two more anti-entropy rounds
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Stop this run
+ Container cw2-conflict-week10-final-current-c-node-c-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Stopped 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Stopped 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Stopped 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Stopping 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Stopped 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Removing 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Stopped 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Removing 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Stopped 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Removing 
+ Container cw2-conflict-week10-final-current-c-node-b-1 Removed 
+ Container cw2-conflict-week10-final-current-c-node-c-1 Removed 
+ Container cw2-conflict-week10-final-current-c-node-a-1 Removed 
+ Network cw2-conflict-week10-final-current-c_peers Removing 
+ Network cw2-conflict-week10-final-current-c_peers Removed 
+
+################ Run B: arrival order node-c then node-b
+
+$ Validate Compose configuration for cw2-conflict-week10-final-current-d
+valid
+
+$ Build the three-node image for cw2-conflict-week10-final-current-d
+ Image cw2-conflict-week10-final-current-d-node-c Building 
+ Image cw2-conflict-week10-final-current-d-node-a Building 
+ Image cw2-conflict-week10-final-current-d-node-b Building 
+ Image cw2-conflict-week10-final-current-d-node-b Built 
+ Image cw2-conflict-week10-final-current-d-node-c Built 
+ Image cw2-conflict-week10-final-current-d-node-a Built 
+built
+
+$ Start node-b alone
+ Network cw2-conflict-week10-final-current-d_peers Creating 
+ Volume cw2-conflict-week10-final-current-d_data-b Creating 
+ Volume cw2-conflict-week10-final-current-d_data-b Created 
+ Network cw2-conflict-week10-final-current-d_peers Created 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Creating 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Created 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Starting 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+
+$ Check isolated node-b metadata
+node-b same.txt version 5 writer node-b sha256 e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+PASS: node-b has version 5, writer node-b, expected SHA-256
+
+$ Stop isolated node-b
+ Container cw2-conflict-week10-final-current-d-node-b-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Stopped 
+
+$ Start node-c alone
+ Volume cw2-conflict-week10-final-current-d_data-c Creating 
+ Volume cw2-conflict-week10-final-current-d_data-c Created 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Creating 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Created 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Starting 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+
+$ Check isolated node-c metadata
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+
+$ Stop isolated node-c
+ Container cw2-conflict-week10-final-current-d-node-c-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Stopped 
+
+$ Start empty node-a
+ Volume cw2-conflict-week10-final-current-d_data-a Creating 
+ Volume cw2-conflict-week10-final-current-d_data-a Created 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Creating 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Created 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Starting 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Started 
+ok: 1 node(s) healthy
+node-a same.txt absent
+
+$ Start node-c first
+ Container cw2-conflict-week10-final-current-d-node-c-1 Starting 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Started 
+ok: 2 node(s) healthy
+node-a same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+node-a content: content written by node-c at version 5
+
+
+$ Start node-b second
+ Container cw2-conflict-week10-final-current-d-node-b-1 Starting 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Started 
+ok: 3 node(s) healthy
+
+$ Wait for all nodes to converge on node-c's version-5 copy
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Verify metadata and content on every node
+node-a same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-a has version 5, writer node-c, expected SHA-256
+node-a content: content written by node-c at version 5
+
+node-b same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-b has version 5, writer node-c, expected SHA-256
+node-b content: content written by node-c at version 5
+
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+node-c content: content written by node-c at version 5
+
+
+$ Allow two more anti-entropy rounds
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Stop this run
+ Container cw2-conflict-week10-final-current-d-node-a-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Stopped 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Stopped 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Stopped 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Stopping 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Stopped 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Stopped 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Removing 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Removing 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Stopped 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Removing 
+ Container cw2-conflict-week10-final-current-d-node-b-1 Removed 
+ Container cw2-conflict-week10-final-current-d-node-c-1 Removed 
+ Container cw2-conflict-week10-final-current-d-node-a-1 Removed 
+ Network cw2-conflict-week10-final-current-d_peers Removing 
+ Network cw2-conflict-week10-final-current-d_peers Removed 
+
+################ Equivocation and deterministic conflict unit tests
+
+$ Run the actual version-selection and equivocation tests
+=== RUN   TestPlanSelectsHigherVersionAndWriterID
+=== RUN   TestPlanSelectsHigherVersionAndWriterID/higher_version_wins
+=== RUN   TestPlanSelectsHigherVersionAndWriterID/higher_writer_ID_wins_at_equal_version
+--- PASS: TestPlanSelectsHigherVersionAndWriterID (0.00s)
+    --- PASS: TestPlanSelectsHigherVersionAndWriterID/higher_version_wins (0.00s)
+    --- PASS: TestPlanSelectsHigherVersionAndWriterID/higher_writer_ID_wins_at_equal_version (0.00s)
+=== RUN   TestPlanRejectsEquivocation
+--- PASS: TestPlanRejectsEquivocation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/syncstate	1.083s
+
+PASS: both arrival orders selected node-c at version 5.
+PASS: equal-version equivocation test passed.
+Conflict-check resources were stopped and removed.
+Credentials in secrets-renewed/ remain private; do not commit or archive them.

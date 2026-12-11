@@ -48,7 +48,7 @@ services:
       GRPC_ADVERTISE: node-a:9443
       PEER_HTTP_ADVERTISE: https://node-a:9444
       PEER_SEEDS: https://node-b:9444,https://node-c:9444
-      DATA_DIR: /data/files
+      DATA_DIR: /data
       SECURITY_MODE: required
       TLS_CERT_FILE: /run/secrets/node.crt
       TLS_KEY_FILE: /run/secrets/node.key
@@ -57,7 +57,7 @@ services:
       JWT_ISSUER: cw2-lab
       JWT_AUDIENCE: cw2-api
     ports:
-      - "127.0.0.1:8441:8443"
+      - "127.0.0.1:${CW2_NODE_A_HOST_PORT:-8441}:8443"
     volumes:
       - data-a:/data
       - ./secrets-renewed/ca.crt:/run/secrets/ca.crt:ro
@@ -76,7 +76,7 @@ services:
       GRPC_ADVERTISE: node-b:9443
       PEER_HTTP_ADVERTISE: https://node-b:9444
       PEER_SEEDS: https://node-a:9444,https://node-c:9444
-      DATA_DIR: /data/files
+      DATA_DIR: /data
       SECURITY_MODE: required
       TLS_CERT_FILE: /run/secrets/node.crt
       TLS_KEY_FILE: /run/secrets/node.key
@@ -85,7 +85,7 @@ services:
       JWT_ISSUER: cw2-lab
       JWT_AUDIENCE: cw2-api
     ports:
-      - "127.0.0.1:8442:8443"
+      - "127.0.0.1:${CW2_NODE_B_HOST_PORT:-8442}:8443"
     volumes:
       - data-b:/data
       - ./secrets-renewed/ca.crt:/run/secrets/ca.crt:ro
@@ -104,7 +104,7 @@ services:
       GRPC_ADVERTISE: node-c:9443
       PEER_HTTP_ADVERTISE: https://node-c:9444
       PEER_SEEDS: https://node-a:9444,https://node-b:9444
-      DATA_DIR: /data/files
+      DATA_DIR: /data
       SECURITY_MODE: required
       TLS_CERT_FILE: /run/secrets/node.crt
       TLS_KEY_FILE: /run/secrets/node.key
@@ -113,7 +113,7 @@ services:
       JWT_ISSUER: cw2-lab
       JWT_AUDIENCE: cw2-api
     ports:
-      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:${CW2_NODE_C_HOST_PORT:-8443}:8443"
     volumes:
       - data-c:/data
       - ./secrets-renewed/ca.crt:/run/secrets/ca.crt:ro

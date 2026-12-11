@@ -1,0 +1,173 @@
+Week 9 secure deployment verification
+Date: 2026-12-09T23:32:38Z
+Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+Host ports: 18461, 18462, 18463
+
+$ Check Docker Compose and Go
+Docker Compose version v5.8.1
+go1.27.1
+
+$ Refuse to overwrite existing Week 9 Docker resources
+
+$ Validate and reuse the existing private certificate set
+secrets-renewed/node-a/server.crt: OK
+node-a: certificate, identity, validity and key match verified.
+secrets-renewed/node-b/server.crt: OK
+node-b: certificate, identity, validity and key match verified.
+secrets-renewed/node-c/server.crt: OK
+node-c: certificate, identity, validity and key match verified.
+Existing CA and JWT key are present. No credentials were regenerated.
+
+$ Generate reader and writer JWTs without printing them
+Reader and writer tokens created in a private temporary directory.
+
+$ Validate secure Compose configuration
+      SECURITY_MODE: required
+      SECURITY_MODE: required
+      SECURITY_MODE: required
+
+$ Build and start the isolated three-node deployment
+ Image cw2-week09-node-a Building 
+ Image cw2-week09-node-b Building 
+ Image cw2-week09-node-c Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.83kB done
+#1 DONE 0.0s
+
+#2 [node-c internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.15kB 0.0s done
+#2 DONE 0.0s
+
+#3 [node-c internal] load metadata for docker.io/library/debian:bookworm-slim
+#3 DONE 0.1s
+
+#4 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#4 DONE 0.1s
+
+#5 [node-b internal] load .dockerignore
+#5 transferring context: 209B done
+#5 DONE 0.0s
+
+#6 [node-b build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 resolve docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 done
+#6 DONE 0.0s
+
+#7 [node-c runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#7 resolve docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e 0.0s done
+#7 DONE 0.0s
+
+#8 [node-c internal] load build context
+#8 transferring context: 9.29kB done
+#8 DONE 0.0s
+
+#9 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#9 CACHED
+
+#10 [node-b runtime 4/5] COPY --from=build /out/probe /app/probe
+#10 CACHED
+
+#11 [node-b build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#11 CACHED
+
+#12 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#12 CACHED
+
+#13 [node-b build 3/7] COPY source/go.mod source/go.sum ./
+#13 CACHED
+
+#14 [node-b build 6/7] RUN mkdir -p /out && CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#14 CACHED
+
+#15 [node-b build 2/7] WORKDIR /src
+#15 CACHED
+
+#16 [node-b build 5/7] COPY source/ ./
+#16 CACHED
+
+#17 [node-b build 4/7] RUN go mod download
+#17 CACHED
+
+#18 [node-c runtime 5/5] WORKDIR /app
+#18 CACHED
+
+#19 [node-c] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:80bbb15c04bc208abf39ba346e01b47d180a289ffdb47073baa27f07b578fc34 0.0s done
+#19 exporting config sha256:9543591efbac61d4d71eecf436c0cea441e88c85b5c71bd3f1ab0eb6602e32ec 0.0s done
+#19 exporting attestation manifest sha256:743b6899ef4628f1146257ab3b1ef3249e340e2232630c1f06b3c069b4cd6a58
+#19 exporting attestation manifest sha256:743b6899ef4628f1146257ab3b1ef3249e340e2232630c1f06b3c069b4cd6a58 0.0s done
+#19 exporting manifest list sha256:28d4d64958489cc1fb3827d76740fdeae39aa978e63351b774b1ab7d17e90ace done
+#19 naming to docker.io/library/cw2-week09-node-c:latest done
+#19 unpacking to docker.io/library/cw2-week09-node-c:latest done
+#19 DONE 0.1s
+
+#20 [node-a] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:ef55189fc916d23a429c4c1f0dbaab67ae09feea29f1a046e446a610577c929b 0.0s done
+#20 exporting config sha256:67538d06fb383de28cc419acc7a39b5ee645ca9097b3ffffc0ab9c70d4e11686 0.0s done
+#20 exporting attestation manifest sha256:67e9406cc83caa2e9bb90443a3b0ef0d5a09091e5e8e510fd1499b6542e856df 0.0s done
+#20 exporting manifest list sha256:d68746c131804fb9fafa0f640091f91492d5bcea96d8af3cdf6800012323b27b 0.0s done
+#20 naming to docker.io/library/cw2-week09-node-a:latest done
+#20 unpacking to docker.io/library/cw2-week09-node-a:latest done
+#20 DONE 0.1s
+
+#21 [node-b] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:5ecf0e1ea6493274795bd084e710a7349b40f8b57c7411987e80de55ef1d816d 0.0s done
+#21 exporting config sha256:804be5f6d0bfdc36ebba859778d2e1396c3cdb646f48c8d05c7bd5967313afd9 0.0s done
+#21 exporting attestation manifest sha256:fe4e8d76dc1aa3c699f53c8c5339713832c4e96772120c78fc017e17acbf440c 0.0s done
+#21 exporting manifest list sha256:b6f6fcd9ebfed210d61b71b9a1911532d540f24480cbac93bc034ade1b45edd7 0.0s done
+#21 naming to docker.io/library/cw2-week09-node-b:latest done
+#21 unpacking to docker.io/library/cw2-week09-node-b:latest done
+#21 DONE 0.1s
+
+#22 [node-c] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-a] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-b] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-week09-node-c Built 
+ Image cw2-week09-node-a Built 
+ Image cw2-week09-node-b Built 
+ Volume cw2-week09_data-a Creating 
+ Network cw2-week09_peers Creating 
+ Volume cw2-week09_data-b Creating 
+ Volume cw2-week09_data-c Creating 
+ Volume cw2-week09_data-c Created 
+ Volume cw2-week09_data-a Created 
+ Volume cw2-week09_data-b Created 
+ Network cw2-week09_peers Created 
+ Container cw2-week09-node-c-1 Creating 
+ Container cw2-week09-node-b-1 Creating 
+ Container cw2-week09-node-a-1 Creating 
+ Container cw2-week09-node-b-1 Created 
+ Container cw2-week09-node-c-1 Created 
+ Container cw2-week09-node-a-1 Created 
+ Container cw2-week09-node-c-1 Starting 
+ Container cw2-week09-node-a-1 Starting 
+ Container cw2-week09-node-b-1 Starting 
+ Container cw2-week09-node-c-1 Started 
+ Container cw2-week09-node-a-1 Started 
+ Container cw2-week09-node-b-1 Started 
+All three nodes are healthy.
+NAME                  IMAGE               COMMAND       SERVICE   CREATED         STATUS                   PORTS
+cw2-week09-node-a-1   cw2-week09-node-a   "/app/node"   node-a    7 seconds ago   Up 6 seconds (healthy)   127.0.0.1:18461->8443/tcp
+cw2-week09-node-b-1   cw2-week09-node-b   "/app/node"   node-b    7 seconds ago   Up 6 seconds (healthy)   127.0.0.1:18462->8443/tcp
+cw2-week09-node-c-1   cw2-week09-node-c   "/app/node"   node-c    7 seconds ago   Up 6 seconds (healthy)   127.0.0.1:18463->8443/tcp
+
+$ Verify HTTPS health and node identities
+Health node-a: HTTP 200 (expected 200)
+{"node_id":"node-a","status":"ok"}
+
+Health node-b: HTTP 200 (expected 200)
+{"node_id":"node-b","status":"ok"}
+
+Health node-c: HTTP 200 (expected 200)
+{"node_id":"node-c","status":"ok"}
+
+
+$ Verify plaintext HTTP is rejected on the HTTPS listener
+FAILED: Plain HTTP on TLS port unexpectedly succeeded

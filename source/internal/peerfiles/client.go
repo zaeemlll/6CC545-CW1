@@ -2,7 +2,9 @@ package peerfiles
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -141,7 +143,7 @@ func Download(
 	timeout time.Duration,
 	c config.Config,
 ) (storage.Metadata, error) {
-	return download(ctx, peerURL, peerID, name, destination, timeout, c, nil)
+	return download(ctx, peerURL, peerID, name, destination, timeout, c, nil, nil)
 }
 
 // DownloadExpected verifies the HTTPS response against metadata obtained earlier
@@ -156,7 +158,42 @@ func DownloadExpected(
 	c config.Config,
 	expected storage.Metadata,
 ) (storage.Metadata, error) {
-	return download(ctx, peerURL, peerID, name, destination, timeout, c, &expected)
+	return download(ctx, peerURL, peerID, name, destination, timeout, c, &expected, nil)
+}
+
+// DownloadForQuarantine fetches and verifies an equivocal peer version,
+// preserving it alongside the current local version without replacing the live file.
+func DownloadForQuarantine(
+	ctx context.Context,
+	peerURL string,
+	peerID string,
+	name string,
+	destination *storage.Store,
+	timeout time.Duration,
+	c config.Config,
+	local storage.Metadata,
+	expectedRemote storage.Metadata,
+) (string, error) {
+	if local.Name != name || expectedRemote.Name != name {
+		return "", errors.New("quarantine metadata name mismatch")
+	}
+	_, err := download(
+		ctx, peerURL, peerID, name, destination, timeout, c,
+		&expectedRemote, &local,
+	)
+	if err != nil {
+		return "", err
+	}
+	return quarantineIDFromMetadata(local, expectedRemote), nil
+}
+
+func quarantineIDFromMetadata(local, remote storage.Metadata) string {
+	identity, _ := json.Marshal(struct {
+		Local  storage.Metadata `json:"local"`
+		Remote storage.Metadata `json:"remote"`
+	}{local, remote})
+	sum := sha256.Sum256(identity)
+	return hex.EncodeToString(sum[:])
 }
 
 func download(
@@ -168,6 +205,7 @@ func download(
 	timeout time.Duration,
 	c config.Config,
 	expected *storage.Metadata,
+	quarantineLocal *storage.Metadata,
 ) (storage.Metadata, error) {
 	if ctx == nil {
 		return storage.Metadata{}, errors.New("operation context is required")
@@ -255,6 +293,18 @@ func download(
 			return storage.Metadata{}, errors.New("downloaded file version metadata differs from advertised metadata")
 		}
 
+		if quarantineLocal != nil {
+			if expected == nil {
+				return storage.Metadata{}, errors.New("quarantine requires expected remote metadata")
+			}
+			metadata = *expected
+			if _, err = destination.QuarantineVersioned(
+				opCtx, *quarantineLocal, metadata, response.Body,
+			); err != nil {
+				return storage.Metadata{}, fmt.Errorf("verify and quarantine equivocal download: %w", err)
+			}
+			return metadata, nil
+		}
 		metadata, err = destination.PutVersioned(opCtx, name, response.Body, storage.Metadata{
 			Name: name, Size: size, SHA256: digest,
 			Version: version, WriterID: writerID,

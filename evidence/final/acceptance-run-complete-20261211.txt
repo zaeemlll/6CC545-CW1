@@ -1,0 +1,1096 @@
+Date: 2026-12-11T13:03:21Z  Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf  Tag(s): 
+WARNING: uncommitted changes outside evidence/:
+ M compose.secure.yaml
+ M compose.yaml
+ M docs/api-and-protocols.md
+ D docs/cw2-architecture.jpeg
+ M docs/test-results.txt
+ M docs/threat-model.md
+ M implementation-log.md
+ M scripts/final-acceptance.sh
+ M scripts/week08-compose-check.sh
+ M scripts/week09-security-check.sh
+ M scripts/week10-conflict-check.sh
+ M source/cmd/devcert/main.go
+ M source/cmd/devcert/main_test.go
+ M source/cmd/node/main.go
+ M source/cmd/probe/main.go
+ M source/internal/app/public_https_test.go
+ M source/internal/app/reconcile.go
+ M source/internal/app/stage.go
+ M source/internal/events/bridge.go
+ M source/internal/events/contract_test.go
+ M source/internal/httpapi/peer_membership.go
+ M source/internal/httpapi/stored_file_test.go
+ M source/internal/ipc/failure_test.go
+ M source/internal/ipc/network.go
+ M source/internal/ipc/protocol_test.go
+ M source/internal/peerfiles/client.go
+ M source/internal/peerfiles/client_test.go
+ M source/internal/security/tls.go
+ M source/internal/security/tls_contract_test.go
+ M source/internal/storage/contract_test.go
+ M source/internal/storage/version_store.go
+ M source/internal/syncstate/plan.go
+ M source/internal/syncstate/plan_test.go
+?? docs/cw2-architecture.png
+?? source/internal/app/name_lock.go
+?? source/internal/app/name_lock_test.go
+?? source/internal/app/reconcile_integration_test.go
+?? source/internal/app/state_migration.go
+?? source/internal/app/state_migration_test.go
+?? source/internal/httpapi/diagnostics.go
+?? source/internal/httpapi/diagnostics_test.go
+?? source/internal/observability/
+?? source/internal/storage/quarantine.go
+?? source/internal/storage/quarantine_test.go
+
+################ Go checks (CW2-RT0, AT1, AT2, AT4-AT7 package and node tests)
+
+$ go version
+go version go1.27.1 darwin/arm64
+
+$ go env GOVERSION GOTOOLCHAIN
+go1.27.1 auto 
+go 1.23.0
+
+$ go env GOOS GOARCH CGO_ENABLED CC
+darwin arm64 1 clang 
+
+$ go mod verify
+all modules verified
+
+$ go build ./...
+ok
+
+$ go test ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.276s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.824s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.495s
+ok  	example.edu/6cc545/cw1/internal/config	2.768s
+ok  	example.edu/6cc545/cw1/internal/events	3.356s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.159s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.250s
+ok  	example.edu/6cc545/cw1/internal/membership	5.054s
+ok  	example.edu/6cc545/cw1/internal/model	4.678s
+?   	example.edu/6cc545/cw1/internal/observability	[no test files]
+ok  	example.edu/6cc545/cw1/internal/peerfiles	4.999s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.481s
+ok  	example.edu/6cc545/cw1/internal/security	4.839s
+ok  	example.edu/6cc545/cw1/internal/state	4.811s
+ok  	example.edu/6cc545/cw1/internal/storage	5.170s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.033s
+?   	example.edu/6cc545/cw1/internal/transfer	[no test files]
+
+$ go test -tags acceptance ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	0.611s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.172s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	1.727s
+ok  	example.edu/6cc545/cw1/internal/config	1.944s
+ok  	example.edu/6cc545/cw1/internal/events	2.521s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.419s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.517s
+ok  	example.edu/6cc545/cw1/internal/membership	4.304s
+ok  	example.edu/6cc545/cw1/internal/model	4.680s
+?   	example.edu/6cc545/cw1/internal/observability	[no test files]
+ok  	example.edu/6cc545/cw1/internal/peerfiles	5.157s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.423s
+ok  	example.edu/6cc545/cw1/internal/security	4.836s
+ok  	example.edu/6cc545/cw1/internal/state	4.804s
+ok  	example.edu/6cc545/cw1/internal/storage	5.485s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.007s
+ok  	example.edu/6cc545/cw1/internal/transfer	4.449s
+
+$ go test -race -tags acceptance ./... -count=1 -timeout 120s -v
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.673s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	2.149s
+ok  	example.edu/6cc545/cw1/internal/app	3.113s
+ok  	example.edu/6cc545/cw1/internal/config	3.215s
+ok  	example.edu/6cc545/cw1/internal/events	3.813s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.802s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.889s
+ok  	example.edu/6cc545/cw1/internal/membership	5.686s
+ok  	example.edu/6cc545/cw1/internal/model	5.008s
+ok  	example.edu/6cc545/cw1/internal/peerfiles	5.592s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.568s
+ok  	example.edu/6cc545/cw1/internal/security	5.131s
+ok  	example.edu/6cc545/cw1/internal/state	5.056s
+ok  	example.edu/6cc545/cw1/internal/storage	5.637s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.298s
+ok  	example.edu/6cc545/cw1/internal/transfer	3.888s
+tests and subtests: 358 passed, 0 failed, 0 skipped
+
+$ go test -race ./internal/app -run 'Week0[6-9]|Week10' -count=1 -v
+=== RUN   TestWeek08_WireRecoversFilesThroughHTTP
+2026/12/11 18:03:59 event metrics file.added received=0
+--- PASS: TestWeek08_WireRecoversFilesThroughHTTP (0.00s)
+=== RUN   TestWeek08_WireRegistersPeerSeeds
+2026/12/11 18:03:59 event metrics file.added received=0
+--- PASS: TestWeek08_WireRegistersPeerSeeds (0.00s)
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds/invalid_seed
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds/self_reference
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds/duplicate_seed
+--- PASS: TestWeek08_WireRejectsInvalidPeerSeeds (0.00s)
+    --- PASS: TestWeek08_WireRejectsInvalidPeerSeeds/invalid_seed (0.00s)
+    --- PASS: TestWeek08_WireRejectsInvalidPeerSeeds/self_reference (0.00s)
+    --- PASS: TestWeek08_WireRejectsInvalidPeerSeeds/duplicate_seed (0.00s)
+=== RUN   TestWeek09_PeerFromSeed
+=== RUN   TestWeek09_PeerFromSeed/Week_8_host_and_port
+=== RUN   TestWeek09_PeerFromSeed/Week_9_HTTPS_seed
+=== RUN   TestWeek09_PeerFromSeed/insecure_HTTP_seed
+=== RUN   TestWeek09_PeerFromSeed/HTTPS_seed_missing_port
+=== RUN   TestWeek09_PeerFromSeed/HTTPS_seed_with_path
+--- PASS: TestWeek09_PeerFromSeed (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/Week_8_host_and_port (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/Week_9_HTTPS_seed (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/insecure_HTTP_seed (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/HTTPS_seed_missing_port (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/HTTPS_seed_with_path (0.00s)
+=== RUN   TestWeek10_RunShutsDownAfterRuntimeCancellation
+2026/12/11 18:03:59 node=node-test http=127.0.0.1:62443 ready
+2026/12/11 18:03:59 event metrics file.added received=0
+--- PASS: TestWeek10_RunShutsDownAfterRuntimeCancellation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	1.792s
+
+$ go test -race ./... -count=1 -timeout 120s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.624s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	2.177s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	3.402s
+ok  	example.edu/6cc545/cw1/internal/config	2.347s
+ok  	example.edu/6cc545/cw1/internal/events	3.491s
+ok  	example.edu/6cc545/cw1/internal/httpapi	5.093s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.922s
+ok  	example.edu/6cc545/cw1/internal/membership	5.357s
+ok  	example.edu/6cc545/cw1/internal/model	4.745s
+?   	example.edu/6cc545/cw1/internal/observability	[no test files]
+ok  	example.edu/6cc545/cw1/internal/peerfiles	5.200s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.927s
+ok  	example.edu/6cc545/cw1/internal/security	4.515s
+ok  	example.edu/6cc545/cw1/internal/state	4.963s
+ok  	example.edu/6cc545/cw1/internal/storage	5.152s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.521s
+?   	example.edu/6cc545/cw1/internal/transfer	[no test files]
+
+$ go test -race -tags acceptance ./internal/events ./internal/storage -count=1 -v   # Week 6 bus, Week 7 store
+=== RUN   TestTwoSubscribersAndTopics
+--- PASS: TestTwoSubscribersAndTopics (0.00s)
+=== RUN   TestSlowSubscriberDropsNewest
+--- PASS: TestSlowSubscriberDropsNewest (0.00s)
+=== RUN   TestCancelAndCloseAreIdempotent
+--- PASS: TestCancelAndCloseAreIdempotent (0.00s)
+=== RUN   TestPublishCancelCloseConcurrent
+--- PASS: TestPublishCancelCloseConcurrent (0.00s)
+=== RUN   TestInvalidEventRejected
+--- PASS: TestInvalidEventRejected (0.00s)
+=== RUN   TestForwardDeliversThenCancels
+--- PASS: TestForwardDeliversThenCancels (0.00s)
+=== RUN   TestForwardDropHandlerContinuesAfterFailedEvent
+--- PASS: TestForwardDropHandlerContinuesAfterFailedEvent (0.00s)
+=== RUN   TestCapacityBoundaries
+--- PASS: TestCapacityBoundaries (0.00s)
+=== RUN   TestInvalidEventFieldsRejected
+=== RUN   TestInvalidEventFieldsRejected/empty_ID
+=== RUN   TestInvalidEventFieldsRejected/whitespace_ID
+=== RUN   TestInvalidEventFieldsRejected/oversized_ID
+=== RUN   TestInvalidEventFieldsRejected/empty_topic
+=== RUN   TestInvalidEventFieldsRejected/whitespace_topic
+=== RUN   TestInvalidEventFieldsRejected/invalid_origin
+=== RUN   TestInvalidEventFieldsRejected/empty_name
+=== RUN   TestInvalidEventFieldsRejected/path_name
+=== RUN   TestInvalidEventFieldsRejected/oversized_name
+--- PASS: TestInvalidEventFieldsRejected (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/empty_ID (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/whitespace_ID (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/oversized_ID (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/empty_topic (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/whitespace_topic (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/invalid_origin (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/empty_name (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/path_name (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/oversized_name (0.00s)
+=== RUN   TestDroppedEventIsRememberedAsDuplicate
+--- PASS: TestDroppedEventIsRememberedAsDuplicate (0.00s)
+=== RUN   TestForwardStopsWhenBusCloses
+--- PASS: TestForwardStopsWhenBusCloses (0.00s)
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/cancel
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/close
+--- PASS: TestBufferedEventsDrainAfterCancelAndClose (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/cancel (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/close (0.00s)
+=== RUN   TestPublishWhileSubscribersJoinAndLeave
+--- PASS: TestPublishWhileSubscribersJoinAndLeave (0.00s)
+=== RUN   TestTwentyEventsFastAndSlowSubscribers
+--- PASS: TestTwentyEventsFastAndSlowSubscribers (0.00s)
+=== RUN   TestScaffoldAllocation
+--- PASS: TestScaffoldAllocation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	1.505s
+=== RUN   TestPortableNames
+--- PASS: TestPortableNames (0.00s)
+=== RUN   TestCommitRoundTripAndIsolation
+--- PASS: TestCommitRoundTripAndIsolation (0.00s)
+=== RUN   TestRejectedWritePreservesCommittedFile
+--- PASS: TestRejectedWritePreservesCommittedFile (0.00s)
+=== RUN   TestCancellationAndAbsentFile
+--- PASS: TestCancellationAndAbsentFile (0.00s)
+=== RUN   TestConcurrentSameNameConsistentSnapshot
+--- PASS: TestConcurrentSameNameConsistentSnapshot (0.00s)
+=== RUN   TestReaderFailurePreservesCommittedFile
+--- PASS: TestReaderFailurePreservesCommittedFile (0.00s)
+=== RUN   TestZeroByteFile
+--- PASS: TestZeroByteFile (0.00s)
+=== RUN   TestSnapshotSortedAndDetached
+--- PASS: TestSnapshotSortedAndDetached (0.00s)
+=== RUN   TestConcurrentDifferentNames
+--- PASS: TestConcurrentDifferentNames (0.00s)
+=== RUN   TestShortUploadPreservesCommittedFile
+--- PASS: TestShortUploadPreservesCommittedFile (0.00s)
+=== RUN   TestCancellationDuringWriteCleansTemporaryFile
+--- PASS: TestCancellationDuringWriteCleansTemporaryFile (0.00s)
+=== RUN   TestEightWritersAndEightReadersConsistentStorage
+--- PASS: TestEightWritersAndEightReadersConsistentStorage (0.04s)
+=== RUN   TestQuarantineVersionedPreservesBothSidesAndLiveFile
+--- PASS: TestQuarantineVersionedPreservesBothSidesAndLiveFile (0.09s)
+=== RUN   TestQuarantineVersionedIsIdempotentAndDetectsTampering
+--- PASS: TestQuarantineVersionedIsIdempotentAndDetectsTampering (0.06s)
+=== RUN   TestQuarantineVersionedRejectsStaleLocalMetadata
+--- PASS: TestQuarantineVersionedRejectsStaleLocalMetadata (0.06s)
+=== RUN   TestRecoverCommittedData
+--- PASS: TestRecoverCommittedData (0.00s)
+=== RUN   TestRecoverRemovesAbandonedTemporaryFiles
+--- PASS: TestRecoverRemovesAbandonedTemporaryFiles (0.00s)
+=== RUN   TestRecoverRejectsSymbolicLinks
+--- PASS: TestRecoverRejectsSymbolicLinks (0.00s)
+=== RUN   TestRecoverHonoursCancelledContext
+--- PASS: TestRecoverHonoursCancelledContext (0.00s)
+=== RUN   TestRecoverPreservesCW2StateDirectory
+--- PASS: TestRecoverPreservesCW2StateDirectory (0.00s)
+=== RUN   TestScaffoldDirectory
+--- PASS: TestScaffoldDirectory (0.00s)
+=== RUN   TestVersionedRecoveryCompletesStagedCommit
+--- PASS: TestVersionedRecoveryCompletesStagedCommit (0.04s)
+=== RUN   TestVersionedRecoveryCompletesRenamedCommit
+--- PASS: TestVersionedRecoveryCompletesRenamedCommit (0.03s)
+=== RUN   TestVersionedRecoveryRejectsInvalidJournalFiles
+--- PASS: TestVersionedRecoveryRejectsInvalidJournalFiles (0.02s)
+=== RUN   TestVersionedRecoveryRejectsMissingStageAndDestination
+--- PASS: TestVersionedRecoveryRejectsMissingStageAndDestination (0.02s)
+=== RUN   TestVersionedRecoveryRejectsCorruptedDestinationWithoutStage
+--- PASS: TestVersionedRecoveryRejectsCorruptedDestinationWithoutStage (0.02s)
+=== RUN   TestVersionedRecoveryInitialisesExistingFiles
+--- PASS: TestVersionedRecoveryInitialisesExistingFiles (0.02s)
+=== RUN   TestVersionedRecoveryPreservesManifestAfterRestart
+--- PASS: TestVersionedRecoveryPreservesManifestAfterRestart (0.02s)
+=== RUN   TestVersionedRecoveryRejectsMissingManifest
+--- PASS: TestVersionedRecoveryRejectsMissingManifest (0.01s)
+=== RUN   TestVersionedStoreBlocksReadsUntilRecovery
+--- PASS: TestVersionedStoreBlocksReadsUntilRecovery (0.02s)
+=== RUN   TestValidateVersionedMetadata
+=== RUN   TestValidateVersionedMetadata/missing_version
+=== RUN   TestValidateVersionedMetadata/missing_writer
+=== RUN   TestValidateVersionedMetadata/invalid_digest
+=== RUN   TestValidateVersionedMetadata/invalid_digest_length
+=== RUN   TestValidateVersionedMetadata/oversized_file
+=== RUN   TestValidateVersionedMetadata/invalid_filename
+--- PASS: TestValidateVersionedMetadata (0.00s)
+    --- PASS: TestValidateVersionedMetadata/missing_version (0.00s)
+    --- PASS: TestValidateVersionedMetadata/missing_writer (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_digest (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_digest_length (0.00s)
+    --- PASS: TestValidateVersionedMetadata/oversized_file (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_filename (0.00s)
+=== RUN   TestValidateVersionManifestRejectsDuplicates
+--- PASS: TestValidateVersionManifestRejectsDuplicates (0.00s)
+=== RUN   TestValidateVersionManifestRejectsClockBelowFileVersion
+--- PASS: TestValidateVersionManifestRejectsClockBelowFileVersion (0.00s)
+=== RUN   TestSortedVersionMetadata
+--- PASS: TestSortedVersionMetadata (0.00s)
+=== RUN   TestPrepareVersionStateDir
+--- PASS: TestPrepareVersionStateDir (0.00s)
+=== RUN   TestPrepareVersionStateDirRejectsSymlink
+--- PASS: TestPrepareVersionStateDirRejectsSymlink (0.00s)
+=== RUN   TestVersionJSONRoundTrip
+--- PASS: TestVersionJSONRoundTrip (0.01s)
+=== RUN   TestReadVersionJSONRejectsInvalidFiles
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/unknown_field
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/trailing_JSON
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/symlink
+--- PASS: TestReadVersionJSONRejectsInvalidFiles (0.01s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/unknown_field (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/trailing_JSON (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/symlink (0.00s)
+=== RUN   TestVersionJSONEnforcesSizeLimit
+--- PASS: TestVersionJSONEnforcesSizeLimit (0.05s)
+=== RUN   TestWriteVersionJSONRejectsSymlinkDestination
+--- PASS: TestWriteVersionJSONRejectsSymlinkDestination (0.00s)
+=== RUN   TestVersionManifestSaveAndLoad
+--- PASS: TestVersionManifestSaveAndLoad (0.01s)
+=== RUN   TestVersionJournalSaveAndLoad
+--- PASS: TestVersionJournalSaveAndLoad (0.01s)
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/empty_suffix
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/path_traversal
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/forward_slash
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/backslash
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/invalid_character
+--- PASS: TestValidateVersionJournalRejectsUnsafeNames (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/empty_suffix (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/path_traversal (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/forward_slash (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/backslash (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/invalid_character (0.00s)
+=== RUN   TestLoadVersionJournalRejectsUnsafeName
+--- PASS: TestLoadVersionJournalRejectsUnsafeName (0.01s)
+=== RUN   TestVersionMarkerSaveAndLoad
+--- PASS: TestVersionMarkerSaveAndLoad (0.01s)
+=== RUN   TestVersionMarkerRejectsDifferentNode
+--- PASS: TestVersionMarkerRejectsDifferentNode (0.01s)
+=== RUN   TestVersionMarkerRejectsInvalidNode
+--- PASS: TestVersionMarkerRejectsInvalidNode (0.00s)
+=== RUN   TestPutLocalVersionedIncrementsClock
+--- PASS: TestPutLocalVersionedIncrementsClock (0.05s)
+=== RUN   TestPutVersionedPreservesRemoteMetadata
+--- PASS: TestPutVersionedPreservesRemoteMetadata (0.03s)
+=== RUN   TestPutRejectsUnversionedWriteWhenEnabled
+--- PASS: TestPutRejectsUnversionedWriteWhenEnabled (0.01s)
+=== RUN   TestPutVersionedRejectsLosingVersion
+--- PASS: TestPutVersionedRejectsLosingVersion (0.04s)
+=== RUN   TestPutVersionedRejectsStaleWriteAfterNewerCommit
+--- PASS: TestPutVersionedRejectsStaleWriteAfterNewerCommit (0.05s)
+=== RUN   TestPutVersionedRejectsEquivocation
+--- PASS: TestPutVersionedRejectsEquivocation (0.04s)
+=== RUN   TestPutVersionedIdenticalMetadataIsNoOp
+--- PASS: TestPutVersionedIdenticalMetadataIsNoOp (0.04s)
+=== RUN   TestPutVersionedUsesWriterIDAsTieBreaker
+--- PASS: TestPutVersionedUsesWriterIDAsTieBreaker (0.05s)
+=== RUN   TestVersionedWritesBlockedUntilRecoverySucceeds
+--- PASS: TestVersionedWritesBlockedUntilRecoverySucceeds (0.05s)
+=== RUN   TestPutVersionedIntegrityFailurePreservesExistingFile
+--- PASS: TestPutVersionedIntegrityFailurePreservesExistingFile (0.06s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/storage	3.025s
+
+$ go test -race -tags acceptance ./internal/events -run 'TestTwoSubscribersAndTopics|TestSlowSubscriberDropsNewest|TestForwardDeliversThenCancels' -count=1 -v   # Week 6 event-bus behaviour
+=== RUN   TestTwoSubscribersAndTopics
+--- PASS: TestTwoSubscribersAndTopics (0.00s)
+=== RUN   TestSlowSubscriberDropsNewest
+--- PASS: TestSlowSubscriberDropsNewest (0.00s)
+=== RUN   TestForwardDeliversThenCancels
+--- PASS: TestForwardDeliversThenCancels (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	1.497s
+
+$ go vet ./...   # static analysis (staticcheck could not be installed here: the Go module proxy is blocked)
+(no findings)
+
+$ gofmt check for changed and new Go files
+(all changed and new Go files are formatted)
+
+$ sh scripts/check-cw2.sh race
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+clang
+/Users/anabia/Downloads/6CC545-CW1-main-2/6CC545-CW1/source/go.mod
+ok  	example.edu/6cc545/cw1/internal/events	1.978s
+ok  	example.edu/6cc545/cw1/internal/storage	2.509s
+ok  	example.edu/6cc545/cw1/internal/security	3.198s
+ok  	example.edu/6cc545/cw1/internal/membership	2.641s
+ok  	example.edu/6cc545/cw1/internal/transfer	2.202s
+ok  	example.edu/6cc545/cw1/internal/syncstate	3.614s
+
+################ CW2-AT3: Compose configurations
+
+$ docker compose version
+Docker Compose version v5.8.1
+base image golang:1.27.3-bookworm golang@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+base image debian:bookworm-slim debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+Go in the build image: go1.27.3
+
+$ docker compose config --quiet   # cleartext lab profile
+valid
+
+$ dc config --quiet   # secure three-node profile on isolated host ports
+valid
+
+$ Check existing secrets-renewed credentials without regenerating them
+ok: all required credential files exist; private parent directory is mode 700
+Existing credentials will be reused; no keys or certificates will be regenerated.
+(reader and writer tokens issued into a private temporary folder; not printed)
+
+$ Check or start the isolated cw2-final-acceptance-20261211 deployment
+ok: no existing resources; creating the isolated deployment
+
+$ dc up --build -d
+ Image cw2-final-acceptance-20261211-node-b Building 
+ Image cw2-final-acceptance-20261211-node-c Building 
+ Image cw2-final-acceptance-20261211-node-a Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.95kB done
+#1 DONE 0.0s
+
+#2 [node-b internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.15kB done
+#2 DONE 0.0s
+
+#3 [node-c internal] load metadata for docker.io/library/debian:bookworm-slim
+#3 DONE 0.1s
+
+#4 [node-b internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#4 DONE 0.1s
+
+#5 [node-b internal] load .dockerignore
+#5 transferring context: 209B done
+#5 DONE 0.0s
+
+#6 [node-a build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 resolve docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 0.0s done
+#6 DONE 0.0s
+
+#7 [node-a runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#7 resolve docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e 0.0s done
+#7 DONE 0.0s
+
+#8 [node-a internal] load build context
+#8 transferring context: 9.65kB 0.0s done
+#8 DONE 0.0s
+
+#9 [node-a runtime 4/5] COPY --from=build /out/probe /app/probe
+#9 CACHED
+
+#10 [node-a build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#10 CACHED
+
+#11 [node-a build 4/7] RUN go mod download
+#11 CACHED
+
+#12 [node-a build 6/7] RUN mkdir -p /out && CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#12 CACHED
+
+#13 [node-a build 2/7] WORKDIR /src
+#13 CACHED
+
+#14 [node-a build 3/7] COPY source/go.mod source/go.sum ./
+#14 CACHED
+
+#15 [node-a runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#15 CACHED
+
+#16 [node-a runtime 3/5] COPY --from=build /out/node /app/node
+#16 CACHED
+
+#17 [node-a build 5/7] COPY source/ ./
+#17 CACHED
+
+#18 [node-b runtime 5/5] WORKDIR /app
+#18 CACHED
+
+#19 [node-b] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:4b1475b90629da3b2fc759c76c63f4637eb82cb28198f933918c9e90129f5570 0.0s done
+#19 exporting config sha256:06eab03277742a07b509c9b1220bdbe5e8899a5bda65ff01b0f7a200da0d01b5 0.0s done
+#19 exporting attestation manifest sha256:759375ca73963bbc1002e3065617c34518e9b2d9d1d436d7721b8ee8c8cfe1fe 0.0s done
+#19 exporting manifest list sha256:a0737d7cea97fcd64f49833587a2429ec138cfabf5276cc962c30ac2a0136da0
+#19 exporting manifest list sha256:a0737d7cea97fcd64f49833587a2429ec138cfabf5276cc962c30ac2a0136da0 0.0s done
+#19 naming to docker.io/library/cw2-final-acceptance-20261211-node-b:latest done
+#19 unpacking to docker.io/library/cw2-final-acceptance-20261211-node-b:latest done
+#19 DONE 0.1s
+
+#20 [node-a] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:6680c4d4d3723c3aab3d19b8f9a512504ad0bfc01acb781c6f7712f319b8ae14 0.0s done
+#20 exporting config sha256:60bf4f76a3564905c3e3a26072a0357761c8591442c7ce0c54216a7ec41fa31c 0.0s done
+#20 exporting attestation manifest sha256:ae975b72bebc070a1acc51e1339fca0e838801fb08e50c104b60ef533183305b 0.0s done
+#20 exporting manifest list sha256:6ead59aeaae70fbf7bf185d2cc9f9edc768eb07ad5e68e6a5e60327501c8fe61 0.0s done
+#20 naming to docker.io/library/cw2-final-acceptance-20261211-node-a:latest done
+#20 unpacking to docker.io/library/cw2-final-acceptance-20261211-node-a:latest done
+#20 DONE 0.1s
+
+#21 [node-c] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:df14fa8e87cd8b81e035a06c755e8a29575278b8c241b2961ff7b0396dcf3968 0.0s done
+#21 exporting config sha256:9929b7b9f5c88afc9006b0e4b060816d7ae8c6dafa2d7d7fe9f640e32daecf2a 0.0s done
+#21 exporting attestation manifest sha256:0ac194f9cb593d900c482d7ae1549611f3f312d37fc03af1fc75158b31707c39 0.0s done
+#21 exporting manifest list sha256:e0e4175992dc45cb4917bf0295e14d85f41fc0c2d7df482611de4fdb02d92d5a 0.0s done
+#21 naming to docker.io/library/cw2-final-acceptance-20261211-node-c:latest done
+#21 unpacking to docker.io/library/cw2-final-acceptance-20261211-node-c:latest done
+#21 DONE 0.1s
+
+#22 [node-a] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-b] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-c] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-final-acceptance-20261211-node-a Built 
+ Image cw2-final-acceptance-20261211-node-b Built 
+ Image cw2-final-acceptance-20261211-node-c Built 
+ Volume cw2-final-acceptance-20261211_data-c Creating 
+ Network cw2-final-acceptance-20261211_peers Creating 
+ Volume cw2-final-acceptance-20261211_data-b Creating 
+ Volume cw2-final-acceptance-20261211_data-a Creating 
+ Volume cw2-final-acceptance-20261211_data-b Created 
+ Volume cw2-final-acceptance-20261211_data-a Created 
+ Volume cw2-final-acceptance-20261211_data-c Created 
+ Network cw2-final-acceptance-20261211_peers Created 
+ Container cw2-final-acceptance-20261211-node-c-1 Creating 
+ Container cw2-final-acceptance-20261211-node-b-1 Creating 
+ Container cw2-final-acceptance-20261211-node-a-1 Creating 
+ Container cw2-final-acceptance-20261211-node-a-1 Created 
+ Container cw2-final-acceptance-20261211-node-c-1 Created 
+ Container cw2-final-acceptance-20261211-node-b-1 Created 
+ Container cw2-final-acceptance-20261211-node-c-1 Starting 
+ Container cw2-final-acceptance-20261211-node-b-1 Starting 
+ Container cw2-final-acceptance-20261211-node-a-1 Starting 
+ Container cw2-final-acceptance-20261211-node-c-1 Started 
+ Container cw2-final-acceptance-20261211-node-b-1 Started 
+ Container cw2-final-acceptance-20261211-node-a-1 Started 
+ok: 3 containers healthy
+
+$ dc ps
+SERVICE   STATE     <no value>   PORTS
+node-a    running   healthy      127.0.0.1:18451->8443/tcp
+node-b    running   healthy      127.0.0.1:18452->8443/tcp
+node-c    running   healthy      127.0.0.1:18453->8443/tcp
+
+################ CW2-AT4: HTTPS and JWT security
+
+$ Plain HTTP must be rejected by the HTTPS listener
+ok: HTTPS listener rejected plaintext HTTP with 400
+
+$ GET /v1/files without a token must return 401
+HTTP 401
+
+$ Reader token attempting POST /v1/files/f1.txt must return 403
+HTTP 403
+
+$ Writer token uploads f1.txt to node-a
+POST f1.txt on node-a -> 201
+
+################ CW2-AT5: authenticated membership
+
+$ Wait for authenticated mTLS membership announcements
+ok: node-b is online
+ok: node-c is online
+ok: node-a is online
+ok: node-c is online
+ok: node-a is online
+ok: node-b is online
+
+################ CW2-AT6: transfer integrity and remote metadata
+
+$ Verify f1.txt replicated to all three nodes
+ok: node-a f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+ok: node-b f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+ok: node-c f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+
+$ Verify local catalogue metadata on node-a
+ok: catalogue name, size, SHA-256, version and writer ID
+
+$ Verify remote metadata from node-a for node-b
+ok: node-a retrieved node-b's matching file metadata over gRPC
+
+$ Upload 1 MiB of random data to node-a
+POST big.bin on node-a -> 201
+
+$ Verify exact 1 MiB contents through all three HTTPS APIs
+ok: node-a big.bin size=1048576 sha256=3a4b3dbd9622afe5f6551368ea9e2158ac773d82121da4f8e745b497865b2fb3
+ok: node-b big.bin size=1048576 sha256=3a4b3dbd9622afe5f6551368ea9e2158ac773d82121da4f8e745b497865b2fb3
+ok: node-c big.bin size=1048576 sha256=3a4b3dbd9622afe5f6551368ea9e2158ac773d82121da4f8e745b497865b2fb3
+
+$ Verify exact 1 MiB contents in all three persistent Docker volumes
+ok: cw2-final-acceptance-20261211_data-a size=1048576 sha256=3a4b3dbd9622afe5f6551368ea9e2158ac773d82121da4f8e745b497865b2fb3
+ok: cw2-final-acceptance-20261211_data-b size=1048576 sha256=3a4b3dbd9622afe5f6551368ea9e2158ac773d82121da4f8e745b497865b2fb3
+ok: cw2-final-acceptance-20261211_data-c size=1048576 sha256=3a4b3dbd9622afe5f6551368ea9e2158ac773d82121da4f8e745b497865b2fb3
+
+$ Concurrent same-name writes on node-b and node-c
+POST same.txt on node-b -> 201
+POST same.txt on node-c -> 201
+
+$ Wait for same.txt to converge to one valid winning version
+ok: all nodes converged to 55e0b7daa05d4be6d057b55f94d834bac7f7fa1ab6b6667bd07243567aa7b6a0
+
+$ Check live diagnostics on all three nodes (at least three files, two active peers, zero failed transfers)
+ok: node-a peers=2/2 files=3 transfers_failed=0; full snapshot: {"events": {"received": 4}, "files": {"count": 3}, "membership": {"accepted": 70, "active": 2, "expired": 0, "incarnation": 1, "known": 2}, "node_id": "node-a", "peers": {"active": 2, "known": 2}, "transfers": {"attempted": 2, "failed": 0, "succeeded": 2}}
+ok: node-b peers=2/2 files=3 transfers_failed=0; full snapshot: {"events": {"received": 4}, "files": {"count": 3}, "membership": {"accepted": 71, "active": 2, "expired": 0, "incarnation": 1, "known": 2}, "node_id": "node-b", "peers": {"active": 2, "known": 2}, "transfers": {"attempted": 3, "failed": 0, "succeeded": 3}}
+ok: node-c peers=2/2 files=3 transfers_failed=0; full snapshot: {"events": {"received": 4}, "files": {"count": 3}, "membership": {"accepted": 73, "active": 2, "expired": 0, "incarnation": 1, "known": 2}, "node_id": "node-c", "peers": {"active": 2, "known": 2}, "transfers": {"attempted": 2, "failed": 0, "succeeded": 2}}
+
+################ CW2-AT5/AT7: peer outage and recovery
+
+$ Stop node-a and wait for its membership lease to expire
+ Container cw2-final-acceptance-20261211-node-a-1 Stopping 
+ Container cw2-final-acceptance-20261211-node-a-1 Stopped 
+ok: node-a is offline
+ok: node-a is offline
+
+$ Upload a new file to node-b while node-a is stopped
+POST f2.txt on node-b -> 201
+ok: node-c f2.txt size=32 sha256=bdafbad7d1f678a7157fcb49d933c7110996e7432d28b03ad758e901b40cf429
+
+$ Restart node-a and wait for health and membership recovery
+ Container cw2-final-acceptance-20261211-node-a-1 Starting 
+ Container cw2-final-acceptance-20261211-node-a-1 Started 
+ok: 3 containers healthy
+ok: node-a membership recovered
+ok: node-a is online
+ok: node-a is online
+ok: node-a f2.txt size=32 sha256=bdafbad7d1f678a7157fcb49d933c7110996e7432d28b03ad758e901b40cf429
+
+$ Restart node-b and verify persistent data and membership
+ Container cw2-final-acceptance-20261211-node-b-1 Restarting 
+ Container cw2-final-acceptance-20261211-node-b-1 Started 
+ok: 3 containers healthy
+ok: node-b is online
+ok: node-b f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+ok: node-b f2.txt size=32 sha256=bdafbad7d1f678a7157fcb49d933c7110996e7432d28b03ad758e901b40cf429
+
+################ CW2-AT7: logs, partial files and clean shutdown
+
+$ Check container logs for likely credential material
+ok: no likely token or private-key strings found in container logs
+
+$ Stop all three containers cleanly
+ Container cw2-final-acceptance-20261211-node-a-1 Stopping 
+ Container cw2-final-acceptance-20261211-node-b-1 Stopping 
+ Container cw2-final-acceptance-20261211-node-c-1 Stopping 
+ Container cw2-final-acceptance-20261211-node-b-1 Stopped 
+ Container cw2-final-acceptance-20261211-node-c-1 Stopped 
+ Container cw2-final-acceptance-20261211-node-a-1 Stopped 
+node-a state=exited exit_code=0 oom_killed=false
+node-b state=exited exit_code=0 oom_killed=false
+node-c state=exited exit_code=0 oom_killed=false
+
+$ Check persistent volumes for leftover temporary files
+ok: no .tmp-* files in cw2-final-acceptance-20261211_data-a
+ok: no .tmp-* files in cw2-final-acceptance-20261211_data-b
+ok: no .tmp-* files in cw2-final-acceptance-20261211_data-c
+
+$ Remove final-test containers and network; retain named volumes
+ Container cw2-final-acceptance-20261211-node-b-1 Stopping 
+ Container cw2-final-acceptance-20261211-node-a-1 Stopping 
+ Container cw2-final-acceptance-20261211-node-c-1 Stopping 
+ Container cw2-final-acceptance-20261211-node-c-1 Stopped 
+ Container cw2-final-acceptance-20261211-node-c-1 Removing 
+ Container cw2-final-acceptance-20261211-node-b-1 Stopped 
+ Container cw2-final-acceptance-20261211-node-b-1 Removing 
+ Container cw2-final-acceptance-20261211-node-a-1 Stopped 
+ Container cw2-final-acceptance-20261211-node-a-1 Removing 
+ Container cw2-final-acceptance-20261211-node-a-1 Removed 
+ Container cw2-final-acceptance-20261211-node-b-1 Removed 
+ Container cw2-final-acceptance-20261211-node-c-1 Removed 
+ Network cw2-final-acceptance-20261211_peers Removing 
+ Network cw2-final-acceptance-20261211_peers Removed 
+ok: all three cw2-final-acceptance-20261211 data volumes remain; no volume deletion requested
+
+################ CW2-AT6: conflict policy at version 5 in both arrival orders
+
+$ Run the separate Week 10 conflict-policy acceptance test with isolated ports and a new transcript
+Date: 2026-12-11T13:05:34Z
+Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+WARNING: uncommitted changes outside evidence:
+ M compose.secure.yaml
+ M compose.yaml
+ M docs/api-and-protocols.md
+ D docs/cw2-architecture.jpeg
+ M docs/test-results.txt
+ M docs/threat-model.md
+ M evidence/final-integration/cw2-evidence-record.md
+ M evidence/week06/evidence-record.md
+ M evidence/week08/docker-environment.md
+ M evidence/week08/evidence-record.md
+ M evidence/week09/evidence-record.md
+ M evidence/week10/evidence-record.md
+ M implementation-log.md
+ M scripts/final-acceptance.sh
+ M scripts/week08-compose-check.sh
+ M scripts/week09-security-check.sh
+ M scripts/week10-conflict-check.sh
+ M source/cmd/devcert/main.go
+ M source/cmd/devcert/main_test.go
+ M source/cmd/node/main.go
+ M source/cmd/probe/main.go
+ M source/internal/app/public_https_test.go
+ M source/internal/app/reconcile.go
+ M source/internal/app/stage.go
+ M source/internal/events/bridge.go
+ M source/internal/events/contract_test.go
+ M source/internal/httpapi/peer_membership.go
+ M source/internal/httpapi/stored_file_test.go
+ M source/internal/ipc/failure_test.go
+ M source/internal/ipc/network.go
+ M source/internal/ipc/protocol_test.go
+ M source/internal/peerfiles/client.go
+ M source/internal/peerfiles/client_test.go
+ M source/internal/security/tls.go
+ M source/internal/security/tls_contract_test.go
+ M source/internal/storage/contract_test.go
+ M source/internal/storage/version_store.go
+ M source/internal/syncstate/plan.go
+ M source/internal/syncstate/plan_test.go
+?? docs/cw2-architecture.png
+?? evidence/final/
+?? evidence/week06/event-bus-supplementary-2026-12-11.txt
+?? evidence/week08/compose-run.txt
+?? evidence/week09/compose-secure-partial-failed.txt
+?? evidence/week09/compose-secure-peer-host-failed.txt
+?? evidence/week09/compose-secure-preflight-failed.txt
+?? evidence/week09/compose-secure-remote-failed.txt
+?? evidence/week09/compose-secure-run.txt
+?? evidence/week09/compose-secure-tls-failed.txt
+?? evidence/week09/compose-secure-tls13-finalcheck-20261211.txt
+?? evidence/week09/compose-secure-tls13-run-20261211.txt
+?? evidence/week09/compose-secure-tls13-verified-20261211.txt
+?? evidence/week10/conflict-run-current-acceptance-2.txt
+?? evidence/week10/conflict-run-current-acceptance.txt
+?? evidence/week10/conflict-run-final-acceptance-2.txt
+?? evidence/week10/conflict-run-final-acceptance-3.txt
+?? evidence/week10/conflict-run-final-acceptance-6.txt
+?? evidence/week10/conflict-run-final-acceptance-7.txt
+?? evidence/week10/conflict-run-final-acceptance-complete-20261211.txt
+?? evidence/week10/conflict-run-final-acceptance-rerun-20261211-b.txt
+?? evidence/week10/conflict-run-final-acceptance-rerun-20261211.txt
+?? evidence/week10/conflict-run-final-acceptance.txt
+?? evidence/week10/conflict-run-port-collision.txt
+?? evidence/week10/conflict-run-preflight-failed.txt
+?? evidence/week10/conflict-run-previous.txt
+?? evidence/week10/conflict-run-rerun.txt
+?? evidence/week10/conflict-run.txt
+?? source/internal/app/name_lock.go
+?? source/internal/app/name_lock_test.go
+?? source/internal/app/reconcile_integration_test.go
+?? source/internal/app/state_migration.go
+?? source/internal/app/state_migration_test.go
+?? source/internal/httpapi/diagnostics.go
+?? source/internal/httpapi/diagnostics_test.go
+?? source/internal/observability/
+?? source/internal/storage/quarantine.go
+?? source/internal/storage/quarantine_test.go
+
+$ Check isolated cw2-conflict-final-acceptance-20261211-a project before using it
+ok: no existing containers, volumes or networks for cw2-conflict-final-acceptance-20261211-a
+
+$ Check isolated cw2-conflict-final-acceptance-20261211-b project before using it
+ok: no existing containers, volumes or networks for cw2-conflict-final-acceptance-20261211-b
+
+$ go env GOVERSION
+go1.27.1
+
+$ docker compose version
+Docker Compose version v5.8.1
+Reader and writer tokens issued privately; tokens are not printed.
+
+node-b version-5 SHA-256: e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+node-c version-5 SHA-256: 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+Expected winner: version 5, writer node-c
+
+################ Run A: arrival order node-b then node-c
+
+$ Validate Compose configuration for cw2-conflict-final-acceptance-20261211-a
+valid
+
+$ Build the three-node image for cw2-conflict-final-acceptance-20261211-a
+ Image cw2-conflict-final-acceptance-20261211-a-node-c Building 
+ Image cw2-conflict-final-acceptance-20261211-a-node-a Building 
+ Image cw2-conflict-final-acceptance-20261211-a-node-b Building 
+ Image cw2-conflict-final-acceptance-20261211-a-node-c Built 
+ Image cw2-conflict-final-acceptance-20261211-a-node-a Built 
+ Image cw2-conflict-final-acceptance-20261211-a-node-b Built 
+built
+
+$ Start node-b alone
+ Volume cw2-conflict-final-acceptance-20261211-a_data-b Creating 
+ Network cw2-conflict-final-acceptance-20261211-a_peers Creating 
+ Volume cw2-conflict-final-acceptance-20261211-a_data-b Created 
+ Network cw2-conflict-final-acceptance-20261211-a_peers Created 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Creating 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Created 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+
+$ Check isolated node-b metadata
+node-b same.txt version 5 writer node-b sha256 e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+PASS: node-b has version 5, writer node-b, expected SHA-256
+
+$ Stop isolated node-b
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Stopped 
+
+$ Start node-c alone
+ Volume cw2-conflict-final-acceptance-20261211-a_data-c Creating 
+ Volume cw2-conflict-final-acceptance-20261211-a_data-c Created 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Creating 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Created 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+
+$ Check isolated node-c metadata
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+
+$ Stop isolated node-c
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Stopped 
+
+$ Start empty node-a
+ Volume cw2-conflict-final-acceptance-20261211-a_data-a Creating 
+ Volume cw2-conflict-final-acceptance-20261211-a_data-a Created 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Creating 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Created 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Started 
+ok: 1 node(s) healthy
+node-a same.txt absent
+
+$ Start node-b first
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Started 
+ok: 2 node(s) healthy
+node-a same.txt version 5 writer node-b sha256 e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+node-a content: content written by node-b at version 5
+
+
+$ Start node-c second
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Started 
+ok: 3 node(s) healthy
+
+$ Wait for all nodes to converge on node-c's version-5 copy
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Verify metadata and content on every node
+node-a same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-a has version 5, writer node-c, expected SHA-256
+node-a content: content written by node-c at version 5
+
+node-b same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-b has version 5, writer node-c, expected SHA-256
+node-b content: content written by node-c at version 5
+
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+node-c content: content written by node-c at version 5
+
+
+$ Allow two more anti-entropy rounds
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Stop this run
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Removing 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Removing 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Removing 
+ Container cw2-conflict-final-acceptance-20261211-a-node-b-1 Removed 
+ Container cw2-conflict-final-acceptance-20261211-a-node-c-1 Removed 
+ Container cw2-conflict-final-acceptance-20261211-a-node-a-1 Removed 
+ Network cw2-conflict-final-acceptance-20261211-a_peers Removing 
+ Network cw2-conflict-final-acceptance-20261211-a_peers Removed 
+
+################ Run B: arrival order node-c then node-b
+
+$ Validate Compose configuration for cw2-conflict-final-acceptance-20261211-b
+valid
+
+$ Build the three-node image for cw2-conflict-final-acceptance-20261211-b
+ Image cw2-conflict-final-acceptance-20261211-b-node-c Building 
+ Image cw2-conflict-final-acceptance-20261211-b-node-a Building 
+ Image cw2-conflict-final-acceptance-20261211-b-node-b Building 
+ Image cw2-conflict-final-acceptance-20261211-b-node-b Built 
+ Image cw2-conflict-final-acceptance-20261211-b-node-c Built 
+ Image cw2-conflict-final-acceptance-20261211-b-node-a Built 
+built
+
+$ Start node-b alone
+ Volume cw2-conflict-final-acceptance-20261211-b_data-b Creating 
+ Network cw2-conflict-final-acceptance-20261211-b_peers Creating 
+ Volume cw2-conflict-final-acceptance-20261211-b_data-b Created 
+ Network cw2-conflict-final-acceptance-20261211-b_peers Created 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Creating 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Created 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+POST same.txt on node-b -> 201
+
+$ Check isolated node-b metadata
+node-b same.txt version 5 writer node-b sha256 e662176502359ca9b5a1464ecdb8fbbe439e193148d6540ab060981108588de6
+PASS: node-b has version 5, writer node-b, expected SHA-256
+
+$ Stop isolated node-b
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Stopped 
+
+$ Start node-c alone
+ Volume cw2-conflict-final-acceptance-20261211-b_data-c Creating 
+ Volume cw2-conflict-final-acceptance-20261211-b_data-c Created 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Creating 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Created 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Started 
+ok: 1 node(s) healthy
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+POST same.txt on node-c -> 201
+
+$ Check isolated node-c metadata
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+
+$ Stop isolated node-c
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Stopped 
+
+$ Start empty node-a
+ Volume cw2-conflict-final-acceptance-20261211-b_data-a Creating 
+ Volume cw2-conflict-final-acceptance-20261211-b_data-a Created 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Creating 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Created 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Started 
+ok: 1 node(s) healthy
+node-a same.txt absent
+
+$ Start node-c first
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Started 
+ok: 2 node(s) healthy
+node-a same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+node-a content: content written by node-c at version 5
+
+
+$ Start node-b second
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Starting 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Started 
+ok: 3 node(s) healthy
+
+$ Wait for all nodes to converge on node-c's version-5 copy
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Verify metadata and content on every node
+node-a same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-a has version 5, writer node-c, expected SHA-256
+node-a content: content written by node-c at version 5
+
+node-b same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-b has version 5, writer node-c, expected SHA-256
+node-b content: content written by node-c at version 5
+
+node-c same.txt version 5 writer node-c sha256 929dbd483c4b69ec128a78b4f3a54d1b08bb9bc5ea3761e93e3245c76d4ab3cf
+PASS: node-c has version 5, writer node-c, expected SHA-256
+node-c content: content written by node-c at version 5
+
+
+$ Allow two more anti-entropy rounds
+PASS: node-a has version 5, writer node-c, expected SHA-256
+PASS: node-b has version 5, writer node-c, expected SHA-256
+PASS: node-c has version 5, writer node-c, expected SHA-256
+PASS: all three nodes contain node-c's version-5 copy
+
+$ Stop this run
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Stopping 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Removing 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Removing 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Stopped 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Removing 
+ Container cw2-conflict-final-acceptance-20261211-b-node-b-1 Removed 
+ Container cw2-conflict-final-acceptance-20261211-b-node-a-1 Removed 
+ Container cw2-conflict-final-acceptance-20261211-b-node-c-1 Removed 
+ Network cw2-conflict-final-acceptance-20261211-b_peers Removing 
+ Network cw2-conflict-final-acceptance-20261211-b_peers Removed 
+
+################ Equivocation and deterministic conflict unit tests
+
+$ Run the actual version-selection and equivocation tests
+=== RUN   TestPlanSelectsHigherVersionAndWriterID
+=== RUN   TestPlanSelectsHigherVersionAndWriterID/higher_version_wins
+=== RUN   TestPlanSelectsHigherVersionAndWriterID/higher_writer_ID_wins_at_equal_version
+--- PASS: TestPlanSelectsHigherVersionAndWriterID (0.00s)
+    --- PASS: TestPlanSelectsHigherVersionAndWriterID/higher_version_wins (0.00s)
+    --- PASS: TestPlanSelectsHigherVersionAndWriterID/higher_writer_ID_wins_at_equal_version (0.00s)
+=== RUN   TestPlanRejectsEquivocation
+--- PASS: TestPlanRejectsEquivocation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/syncstate	1.097s
+
+PASS: both arrival orders selected node-c at version 5.
+PASS: equal-version equivocation test passed.
+Conflict-check containers and networks were removed; named data volumes were retained.
+Credentials in secrets-renewed/ remain private; do not commit or archive them.
+Keep secrets-renewed/ private; never commit or include it in the submission archive.

@@ -1,5 +1,13 @@
 # Week 8 evidence record
 
+> **Historical Docker evidence: UNVERIFIED.** The earlier Docker
+> records below describe a previous environment and run whose execution
+> cannot be independently confirmed. A separate Docker rerun on
+> 9 December 2026 was executed and is documented in the
+> [verified rerun section](#verified-docker-rerun--9-december-2026),
+> with its full transcript in `compose-run.txt`. The Go quality
+> results are recorded separately in `go-quality-checks.md`.
+
 **Student number:** 100874830
 
 **Week:** Week 8 — Docker deployment and storage evidence
@@ -16,11 +24,11 @@
 
 **Docker deployment:** Three services: `node-a`, `node-b` and `node-c`.
 
-**Scope:** This record covers the non-secure Week 8 Docker Compose deployment, Go quality checks and storage recovery tests. The detailed supporting evidence is in `docker-environment.md`, `go-quality-checks.md` and `storage-recovery.md`. HTTPS, JWT and mTLS were introduced and tested separately in Week 9.
+**Scope:** This record preserves the historical Week 8 Docker Compose and storage-recovery account alongside the Go quality-check record. Docker execution is unverified; the Docker outcomes below are not presented as confirmed test results. Go quality results are documented separately in `go-quality-checks.md`. HTTPS, JWT and mTLS were introduced and tested separately in Week 9.
 
-## Commands actually executed
+## Week 8 command record
 
-The following commands are recorded in the supporting Week 8 evidence.
+The following commands are listed in the historical Week 8 records. Execution of the Docker commands cannot be independently confirmed. The Go quality-check commands and their recorded results are documented separately in `go-quality-checks.md`.
 
 **Docker Compose commands:**
 
@@ -50,7 +58,7 @@ The following commands are recorded in the supporting Week 8 evidence.
 - `docker build --target test -f Dockerfile .`
 - `docker build --target acceptance -f Dockerfile .`
 
-## Observed results
+## Docker outcomes stated in the historical record (execution unverified)
 
 **Docker deployment and networking**
 
@@ -78,7 +86,7 @@ The following commands are recorded in the supporting Week 8 evidence.
 - When node-b was stopped, the remote metadata request returned HTTP 503 with `peer_unavailable`.
 - After node-b was restarted, the remote metadata request returned HTTP 200.
 
-**Go and Docker checks**
+**Go quality checks (recorded separately)**
 
 - The normal Go tests passed.
 - The acceptance tests passed.
@@ -92,15 +100,15 @@ The following commands are recorded in the supporting Week 8 evidence.
 - The Docker test target ran `CGO_ENABLED=1 go test -race ./... -count=1 -timeout 60s`.
 - The Docker acceptance target ran `CGO_ENABLED=1 go test -race -tags=acceptance ./... -count=1 -timeout 120s`.
 
-The Docker build output recorded during the final review showed both targets finishing successfully.
+The supporting record states that both Docker targets finished successfully; this outcome is unverified.
 
-## Failure case and diagnosis
+## Historical failure scenarios (execution unverified)
 
 The storage isolation test returned HTTP 404 when node-b was asked for a file uploaded only to node-a. This confirmed that the nodes had separate storage at this stage. The file was not automatically replicated between the nodes.
 
 The peer availability test returned HTTP 503 with `peer_unavailable` while node-b was stopped. After node-b restarted, the remote metadata request succeeded with HTTP 200.
 
-These were expected test outcomes rather than unresolved failures. The local storage and service on the other nodes remained separate from the unavailable peer.
+The historical record describes these as expected outcomes rather than unresolved failures. Because Docker execution is unverified, these outcomes cannot be independently confirmed.
 
 ## Design decision and alternative
 
@@ -127,3 +135,59 @@ The remote gRPC request retrieves metadata from a peer; it does not transfer or 
 ## Sources and AI-use disclosure
 
 I consulted the Week 8 supporting evidence records: `docker-environment.md`, `go-quality-checks.md` and `storage-recovery.md`.
+
+## Verified Docker rerun — 9 December 2026
+
+A later Docker run was executed from the submission root. Its complete
+command output is retained in `compose-run.txt`. This run is separate
+from the historical Intel Mac results above.
+
+**Recorded environment:**
+
+- Docker client and Engine: 29.10.1
+- Engine platform: linux/arm64
+- Docker Compose: v5.8.1
+- Go build image: `golang:1.27.3-bookworm`
+- Go image digest:
+  `sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0`
+- Run timestamp: 2026-12-09T23:16:32Z
+- Working-tree commit at the time: `ec602d6c3102edc22dcefbe15561f7977ce623cf`
+
+**Commands and observed results:**
+
+- Docker version and Compose version checks completed successfully.
+- The deployment scaffold probe reported three healthy services.
+- The Docker test target completed `go test -race ./...` successfully.
+- The real three-node Compose images built successfully.
+- Compose configuration validation passed.
+- Node A, node B and node C became healthy.
+- All three `/healthz` endpoints returned the expected node identity.
+- The remote metadata request from node A to node B returned HTTP 200.
+- Uploading `w8.txt` to node A returned a file record with size 22
+  and SHA-256
+  `f5415303ab0bba20fd7e3ec9744d3b1477dbac0d13f836bb987b6c0d8cce97c0`.
+- The upload response reported three event deliveries and zero drops.
+- Node B's file list was empty before synchronisation.
+- When node B was stopped, node A remained healthy and the remote
+  request returned HTTP 503 with `peer_unavailable`.
+- After node B restarted, all three services became healthy.
+- The uploaded file remained available on node A after all containers
+  were stopped and started again. Its SHA-256 matched the upload.
+- The file remained available after `docker compose down` followed
+  by `docker compose up -d`. Its SHA-256 still matched.
+- The final normal shutdown completed without deleting named volumes.
+- The three volumes `cw2-lab_data-a`, `cw2-lab_data-b` and
+  `cw2-lab_data-c` remained present.
+
+**Limitations of this rerun:**
+
+- The empty node-B file list was observed before synchronisation;
+  this run does not establish successful file-content replication.
+- Event delivery does not by itself prove that file contents were
+  replicated to every node.
+- The run verifies persistence across container and Compose
+  restarts, not recovery after deleting volumes or physical disk failure.
+
+The results in this section are supported by the actual
+`compose-run.txt` transcript. They do not retrospectively verify
+the earlier historical Docker records.

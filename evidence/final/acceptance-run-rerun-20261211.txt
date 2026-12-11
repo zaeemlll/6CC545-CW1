@@ -1,0 +1,712 @@
+Date: 2026-12-10T19:10:14Z  Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf  Tag(s): 
+WARNING: uncommitted changes outside evidence/:
+ M compose.secure.yaml
+ M compose.yaml
+ M docs/api-and-protocols.md
+ D docs/cw2-architecture.jpeg
+ M docs/test-results.txt
+ M docs/threat-model.md
+ M implementation-log.md
+ M scripts/final-acceptance.sh
+ M scripts/week08-compose-check.sh
+ M scripts/week09-security-check.sh
+ M scripts/week10-conflict-check.sh
+ M source/cmd/devcert/main.go
+ M source/cmd/devcert/main_test.go
+ M source/cmd/node/main.go
+ M source/internal/app/reconcile.go
+ M source/internal/app/stage.go
+ M source/internal/events/bridge.go
+ M source/internal/events/contract_test.go
+ M source/internal/httpapi/peer_membership.go
+ M source/internal/httpapi/stored_file_test.go
+ M source/internal/ipc/failure_test.go
+ M source/internal/ipc/network.go
+ M source/internal/ipc/protocol_test.go
+ M source/internal/peerfiles/client.go
+ M source/internal/peerfiles/client_test.go
+ M source/internal/storage/contract_test.go
+ M source/internal/storage/version_store.go
+ M source/internal/syncstate/plan.go
+ M source/internal/syncstate/plan_test.go
+?? docs/cw2-architecture.png
+?? source/internal/app/name_lock.go
+?? source/internal/app/name_lock_test.go
+?? source/internal/app/reconcile_integration_test.go
+?? source/internal/app/state_migration.go
+?? source/internal/app/state_migration_test.go
+?? source/internal/httpapi/diagnostics.go
+?? source/internal/httpapi/diagnostics_test.go
+?? source/internal/observability/
+?? source/internal/storage/quarantine.go
+?? source/internal/storage/quarantine_test.go
+
+################ Go checks (CW2-RT0, AT1, AT2, AT4-AT7 package and node tests)
+
+$ go version
+go version go1.27.1 darwin/arm64
+
+$ go env GOVERSION GOTOOLCHAIN
+go1.27.1 auto 
+go 1.23.0
+
+$ go env GOOS GOARCH CGO_ENABLED CC
+darwin arm64 1 clang 
+
+$ go mod verify
+all modules verified
+
+$ go build ./...
+ok
+
+$ go test ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.019s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.482s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.255s
+ok  	example.edu/6cc545/cw1/internal/config	2.559s
+ok  	example.edu/6cc545/cw1/internal/events	3.116s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.974s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.098s
+ok  	example.edu/6cc545/cw1/internal/membership	4.903s
+ok  	example.edu/6cc545/cw1/internal/model	4.737s
+?   	example.edu/6cc545/cw1/internal/observability	[no test files]
+ok  	example.edu/6cc545/cw1/internal/peerfiles	5.071s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.974s
+ok  	example.edu/6cc545/cw1/internal/security	5.307s
+ok  	example.edu/6cc545/cw1/internal/state	5.304s
+ok  	example.edu/6cc545/cw1/internal/storage	5.693s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.459s
+?   	example.edu/6cc545/cw1/internal/transfer	[no test files]
+
+$ go test -tags acceptance ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	0.586s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.115s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.150s
+ok  	example.edu/6cc545/cw1/internal/config	1.178s
+ok  	example.edu/6cc545/cw1/internal/events	2.383s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.197s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.339s
+ok  	example.edu/6cc545/cw1/internal/membership	4.123s
+ok  	example.edu/6cc545/cw1/internal/model	4.596s
+?   	example.edu/6cc545/cw1/internal/observability	[no test files]
+ok  	example.edu/6cc545/cw1/internal/peerfiles	5.500s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.163s
+ok  	example.edu/6cc545/cw1/internal/security	4.824s
+ok  	example.edu/6cc545/cw1/internal/state	6.126s
+ok  	example.edu/6cc545/cw1/internal/storage	6.731s
+ok  	example.edu/6cc545/cw1/internal/syncstate	5.491s
+ok  	example.edu/6cc545/cw1/internal/transfer	5.919s
+
+$ go test -race -tags acceptance ./... -count=1 -timeout 120s -v
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.600s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	2.167s
+ok  	example.edu/6cc545/cw1/internal/app	3.262s
+ok  	example.edu/6cc545/cw1/internal/config	3.236s
+ok  	example.edu/6cc545/cw1/internal/events	3.811s
+ok  	example.edu/6cc545/cw1/internal/httpapi	5.314s
+ok  	example.edu/6cc545/cw1/internal/ipc	6.514s
+ok  	example.edu/6cc545/cw1/internal/membership	6.386s
+ok  	example.edu/6cc545/cw1/internal/model	5.790s
+ok  	example.edu/6cc545/cw1/internal/peerfiles	6.493s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.763s
+ok  	example.edu/6cc545/cw1/internal/security	6.609s
+ok  	example.edu/6cc545/cw1/internal/state	6.612s
+ok  	example.edu/6cc545/cw1/internal/storage	6.611s
+ok  	example.edu/6cc545/cw1/internal/syncstate	5.182s
+ok  	example.edu/6cc545/cw1/internal/transfer	4.787s
+tests and subtests: 358 passed, 0 failed, 0 skipped
+
+$ go test -race ./internal/app -run 'Week0[6-9]|Week10' -count=1 -v
+=== RUN   TestWeek08_WireRecoversFilesThroughHTTP
+2026/12/11 00:10:54 event metrics file.added received=0
+--- PASS: TestWeek08_WireRecoversFilesThroughHTTP (0.00s)
+=== RUN   TestWeek08_WireRegistersPeerSeeds
+2026/12/11 00:10:54 event metrics file.added received=0
+--- PASS: TestWeek08_WireRegistersPeerSeeds (0.00s)
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds/invalid_seed
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds/self_reference
+=== RUN   TestWeek08_WireRejectsInvalidPeerSeeds/duplicate_seed
+--- PASS: TestWeek08_WireRejectsInvalidPeerSeeds (0.00s)
+    --- PASS: TestWeek08_WireRejectsInvalidPeerSeeds/invalid_seed (0.00s)
+    --- PASS: TestWeek08_WireRejectsInvalidPeerSeeds/self_reference (0.00s)
+    --- PASS: TestWeek08_WireRejectsInvalidPeerSeeds/duplicate_seed (0.00s)
+=== RUN   TestWeek09_PeerFromSeed
+=== RUN   TestWeek09_PeerFromSeed/Week_8_host_and_port
+=== RUN   TestWeek09_PeerFromSeed/Week_9_HTTPS_seed
+=== RUN   TestWeek09_PeerFromSeed/insecure_HTTP_seed
+=== RUN   TestWeek09_PeerFromSeed/HTTPS_seed_missing_port
+=== RUN   TestWeek09_PeerFromSeed/HTTPS_seed_with_path
+--- PASS: TestWeek09_PeerFromSeed (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/Week_8_host_and_port (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/Week_9_HTTPS_seed (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/insecure_HTTP_seed (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/HTTPS_seed_missing_port (0.00s)
+    --- PASS: TestWeek09_PeerFromSeed/HTTPS_seed_with_path (0.00s)
+=== RUN   TestWeek10_RunShutsDownAfterRuntimeCancellation
+2026/12/11 00:10:54 node=node-test http=127.0.0.1:60820 ready
+2026/12/11 00:10:54 event metrics file.added received=0
+--- PASS: TestWeek10_RunShutsDownAfterRuntimeCancellation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	1.749s
+
+$ go test -race ./... -count=1 -timeout 120s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.614s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	2.095s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.862s
+ok  	example.edu/6cc545/cw1/internal/config	3.059s
+ok  	example.edu/6cc545/cw1/internal/events	3.600s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.505s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.605s
+ok  	example.edu/6cc545/cw1/internal/membership	5.367s
+ok  	example.edu/6cc545/cw1/internal/model	4.611s
+?   	example.edu/6cc545/cw1/internal/observability	[no test files]
+ok  	example.edu/6cc545/cw1/internal/peerfiles	5.066s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.786s
+ok  	example.edu/6cc545/cw1/internal/security	5.278s
+ok  	example.edu/6cc545/cw1/internal/state	5.283s
+ok  	example.edu/6cc545/cw1/internal/storage	5.851s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.514s
+?   	example.edu/6cc545/cw1/internal/transfer	[no test files]
+
+$ go test -race -tags acceptance ./internal/events ./internal/storage -count=1 -v   # Week 6 bus, Week 7 store
+=== RUN   TestTwoSubscribersAndTopics
+--- PASS: TestTwoSubscribersAndTopics (0.00s)
+=== RUN   TestSlowSubscriberDropsNewest
+--- PASS: TestSlowSubscriberDropsNewest (0.00s)
+=== RUN   TestCancelAndCloseAreIdempotent
+--- PASS: TestCancelAndCloseAreIdempotent (0.00s)
+=== RUN   TestPublishCancelCloseConcurrent
+--- PASS: TestPublishCancelCloseConcurrent (0.00s)
+=== RUN   TestInvalidEventRejected
+--- PASS: TestInvalidEventRejected (0.00s)
+=== RUN   TestForwardDeliversThenCancels
+--- PASS: TestForwardDeliversThenCancels (0.00s)
+=== RUN   TestForwardDropHandlerContinuesAfterFailedEvent
+--- PASS: TestForwardDropHandlerContinuesAfterFailedEvent (0.00s)
+=== RUN   TestCapacityBoundaries
+--- PASS: TestCapacityBoundaries (0.00s)
+=== RUN   TestInvalidEventFieldsRejected
+=== RUN   TestInvalidEventFieldsRejected/empty_ID
+=== RUN   TestInvalidEventFieldsRejected/whitespace_ID
+=== RUN   TestInvalidEventFieldsRejected/oversized_ID
+=== RUN   TestInvalidEventFieldsRejected/empty_topic
+=== RUN   TestInvalidEventFieldsRejected/whitespace_topic
+=== RUN   TestInvalidEventFieldsRejected/invalid_origin
+=== RUN   TestInvalidEventFieldsRejected/empty_name
+=== RUN   TestInvalidEventFieldsRejected/path_name
+=== RUN   TestInvalidEventFieldsRejected/oversized_name
+--- PASS: TestInvalidEventFieldsRejected (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/empty_ID (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/whitespace_ID (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/oversized_ID (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/empty_topic (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/whitespace_topic (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/invalid_origin (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/empty_name (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/path_name (0.00s)
+    --- PASS: TestInvalidEventFieldsRejected/oversized_name (0.00s)
+=== RUN   TestDroppedEventIsRememberedAsDuplicate
+--- PASS: TestDroppedEventIsRememberedAsDuplicate (0.00s)
+=== RUN   TestForwardStopsWhenBusCloses
+--- PASS: TestForwardStopsWhenBusCloses (0.00s)
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/cancel
+=== RUN   TestBufferedEventsDrainAfterCancelAndClose/close
+--- PASS: TestBufferedEventsDrainAfterCancelAndClose (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/cancel (0.00s)
+    --- PASS: TestBufferedEventsDrainAfterCancelAndClose/close (0.00s)
+=== RUN   TestPublishWhileSubscribersJoinAndLeave
+--- PASS: TestPublishWhileSubscribersJoinAndLeave (0.00s)
+=== RUN   TestTwentyEventsFastAndSlowSubscribers
+--- PASS: TestTwentyEventsFastAndSlowSubscribers (0.00s)
+=== RUN   TestScaffoldAllocation
+--- PASS: TestScaffoldAllocation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	1.508s
+=== RUN   TestPortableNames
+--- PASS: TestPortableNames (0.00s)
+=== RUN   TestCommitRoundTripAndIsolation
+--- PASS: TestCommitRoundTripAndIsolation (0.00s)
+=== RUN   TestRejectedWritePreservesCommittedFile
+--- PASS: TestRejectedWritePreservesCommittedFile (0.00s)
+=== RUN   TestCancellationAndAbsentFile
+--- PASS: TestCancellationAndAbsentFile (0.00s)
+=== RUN   TestConcurrentSameNameConsistentSnapshot
+--- PASS: TestConcurrentSameNameConsistentSnapshot (0.00s)
+=== RUN   TestReaderFailurePreservesCommittedFile
+--- PASS: TestReaderFailurePreservesCommittedFile (0.00s)
+=== RUN   TestZeroByteFile
+--- PASS: TestZeroByteFile (0.00s)
+=== RUN   TestSnapshotSortedAndDetached
+--- PASS: TestSnapshotSortedAndDetached (0.00s)
+=== RUN   TestConcurrentDifferentNames
+--- PASS: TestConcurrentDifferentNames (0.00s)
+=== RUN   TestShortUploadPreservesCommittedFile
+--- PASS: TestShortUploadPreservesCommittedFile (0.00s)
+=== RUN   TestCancellationDuringWriteCleansTemporaryFile
+--- PASS: TestCancellationDuringWriteCleansTemporaryFile (0.00s)
+=== RUN   TestEightWritersAndEightReadersConsistentStorage
+--- PASS: TestEightWritersAndEightReadersConsistentStorage (0.04s)
+=== RUN   TestQuarantineVersionedPreservesBothSidesAndLiveFile
+--- PASS: TestQuarantineVersionedPreservesBothSidesAndLiveFile (0.06s)
+=== RUN   TestQuarantineVersionedIsIdempotentAndDetectsTampering
+--- PASS: TestQuarantineVersionedIsIdempotentAndDetectsTampering (0.05s)
+=== RUN   TestQuarantineVersionedRejectsStaleLocalMetadata
+--- PASS: TestQuarantineVersionedRejectsStaleLocalMetadata (0.05s)
+=== RUN   TestRecoverCommittedData
+--- PASS: TestRecoverCommittedData (0.00s)
+=== RUN   TestRecoverRemovesAbandonedTemporaryFiles
+--- PASS: TestRecoverRemovesAbandonedTemporaryFiles (0.00s)
+=== RUN   TestRecoverRejectsSymbolicLinks
+--- PASS: TestRecoverRejectsSymbolicLinks (0.00s)
+=== RUN   TestRecoverHonoursCancelledContext
+--- PASS: TestRecoverHonoursCancelledContext (0.00s)
+=== RUN   TestRecoverPreservesCW2StateDirectory
+--- PASS: TestRecoverPreservesCW2StateDirectory (0.00s)
+=== RUN   TestScaffoldDirectory
+--- PASS: TestScaffoldDirectory (0.00s)
+=== RUN   TestVersionedRecoveryCompletesStagedCommit
+--- PASS: TestVersionedRecoveryCompletesStagedCommit (0.03s)
+=== RUN   TestVersionedRecoveryCompletesRenamedCommit
+--- PASS: TestVersionedRecoveryCompletesRenamedCommit (0.03s)
+=== RUN   TestVersionedRecoveryRejectsInvalidJournalFiles
+--- PASS: TestVersionedRecoveryRejectsInvalidJournalFiles (0.02s)
+=== RUN   TestVersionedRecoveryRejectsMissingStageAndDestination
+--- PASS: TestVersionedRecoveryRejectsMissingStageAndDestination (0.01s)
+=== RUN   TestVersionedRecoveryRejectsCorruptedDestinationWithoutStage
+--- PASS: TestVersionedRecoveryRejectsCorruptedDestinationWithoutStage (0.02s)
+=== RUN   TestVersionedRecoveryInitialisesExistingFiles
+--- PASS: TestVersionedRecoveryInitialisesExistingFiles (0.01s)
+=== RUN   TestVersionedRecoveryPreservesManifestAfterRestart
+--- PASS: TestVersionedRecoveryPreservesManifestAfterRestart (0.01s)
+=== RUN   TestVersionedRecoveryRejectsMissingManifest
+--- PASS: TestVersionedRecoveryRejectsMissingManifest (0.01s)
+=== RUN   TestVersionedStoreBlocksReadsUntilRecovery
+--- PASS: TestVersionedStoreBlocksReadsUntilRecovery (0.01s)
+=== RUN   TestValidateVersionedMetadata
+=== RUN   TestValidateVersionedMetadata/missing_version
+=== RUN   TestValidateVersionedMetadata/missing_writer
+=== RUN   TestValidateVersionedMetadata/invalid_digest
+=== RUN   TestValidateVersionedMetadata/invalid_digest_length
+=== RUN   TestValidateVersionedMetadata/oversized_file
+=== RUN   TestValidateVersionedMetadata/invalid_filename
+--- PASS: TestValidateVersionedMetadata (0.00s)
+    --- PASS: TestValidateVersionedMetadata/missing_version (0.00s)
+    --- PASS: TestValidateVersionedMetadata/missing_writer (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_digest (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_digest_length (0.00s)
+    --- PASS: TestValidateVersionedMetadata/oversized_file (0.00s)
+    --- PASS: TestValidateVersionedMetadata/invalid_filename (0.00s)
+=== RUN   TestValidateVersionManifestRejectsDuplicates
+--- PASS: TestValidateVersionManifestRejectsDuplicates (0.00s)
+=== RUN   TestValidateVersionManifestRejectsClockBelowFileVersion
+--- PASS: TestValidateVersionManifestRejectsClockBelowFileVersion (0.00s)
+=== RUN   TestSortedVersionMetadata
+--- PASS: TestSortedVersionMetadata (0.00s)
+=== RUN   TestPrepareVersionStateDir
+--- PASS: TestPrepareVersionStateDir (0.00s)
+=== RUN   TestPrepareVersionStateDirRejectsSymlink
+--- PASS: TestPrepareVersionStateDirRejectsSymlink (0.00s)
+=== RUN   TestVersionJSONRoundTrip
+--- PASS: TestVersionJSONRoundTrip (0.01s)
+=== RUN   TestReadVersionJSONRejectsInvalidFiles
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/unknown_field
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/trailing_JSON
+=== RUN   TestReadVersionJSONRejectsInvalidFiles/symlink
+--- PASS: TestReadVersionJSONRejectsInvalidFiles (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/unknown_field (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/trailing_JSON (0.00s)
+    --- PASS: TestReadVersionJSONRejectsInvalidFiles/symlink (0.00s)
+=== RUN   TestVersionJSONEnforcesSizeLimit
+--- PASS: TestVersionJSONEnforcesSizeLimit (0.04s)
+=== RUN   TestWriteVersionJSONRejectsSymlinkDestination
+--- PASS: TestWriteVersionJSONRejectsSymlinkDestination (0.00s)
+=== RUN   TestVersionManifestSaveAndLoad
+--- PASS: TestVersionManifestSaveAndLoad (0.01s)
+=== RUN   TestVersionJournalSaveAndLoad
+--- PASS: TestVersionJournalSaveAndLoad (0.01s)
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/empty_suffix
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/path_traversal
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/forward_slash
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/backslash
+=== RUN   TestValidateVersionJournalRejectsUnsafeNames/invalid_character
+--- PASS: TestValidateVersionJournalRejectsUnsafeNames (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/empty_suffix (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/path_traversal (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/forward_slash (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/backslash (0.00s)
+    --- PASS: TestValidateVersionJournalRejectsUnsafeNames/invalid_character (0.00s)
+=== RUN   TestLoadVersionJournalRejectsUnsafeName
+--- PASS: TestLoadVersionJournalRejectsUnsafeName (0.01s)
+=== RUN   TestVersionMarkerSaveAndLoad
+--- PASS: TestVersionMarkerSaveAndLoad (0.01s)
+=== RUN   TestVersionMarkerRejectsDifferentNode
+--- PASS: TestVersionMarkerRejectsDifferentNode (0.01s)
+=== RUN   TestVersionMarkerRejectsInvalidNode
+--- PASS: TestVersionMarkerRejectsInvalidNode (0.00s)
+=== RUN   TestPutLocalVersionedIncrementsClock
+--- PASS: TestPutLocalVersionedIncrementsClock (0.08s)
+=== RUN   TestPutVersionedPreservesRemoteMetadata
+--- PASS: TestPutVersionedPreservesRemoteMetadata (0.06s)
+=== RUN   TestPutRejectsUnversionedWriteWhenEnabled
+--- PASS: TestPutRejectsUnversionedWriteWhenEnabled (0.01s)
+=== RUN   TestPutVersionedRejectsLosingVersion
+--- PASS: TestPutVersionedRejectsLosingVersion (0.03s)
+=== RUN   TestPutVersionedRejectsStaleWriteAfterNewerCommit
+--- PASS: TestPutVersionedRejectsStaleWriteAfterNewerCommit (0.06s)
+=== RUN   TestPutVersionedRejectsEquivocation
+--- PASS: TestPutVersionedRejectsEquivocation (0.03s)
+=== RUN   TestPutVersionedIdenticalMetadataIsNoOp
+--- PASS: TestPutVersionedIdenticalMetadataIsNoOp (0.03s)
+=== RUN   TestPutVersionedUsesWriterIDAsTieBreaker
+--- PASS: TestPutVersionedUsesWriterIDAsTieBreaker (0.05s)
+=== RUN   TestVersionedWritesBlockedUntilRecoverySucceeds
+--- PASS: TestVersionedWritesBlockedUntilRecoverySucceeds (0.03s)
+=== RUN   TestPutVersionedIntegrityFailurePreservesExistingFile
+--- PASS: TestPutVersionedIntegrityFailurePreservesExistingFile (0.03s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/storage	2.871s
+
+$ go test -race -tags acceptance ./internal/events -run 'TestTwoSubscribersAndTopics|TestSlowSubscriberDropsNewest|TestForwardDeliversThenCancels' -count=1 -v   # Week 6 event-bus behaviour
+=== RUN   TestTwoSubscribersAndTopics
+--- PASS: TestTwoSubscribersAndTopics (0.00s)
+=== RUN   TestSlowSubscriberDropsNewest
+--- PASS: TestSlowSubscriberDropsNewest (0.00s)
+=== RUN   TestForwardDeliversThenCancels
+--- PASS: TestForwardDeliversThenCancels (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	1.486s
+
+$ go vet ./...   # static analysis (staticcheck could not be installed here: the Go module proxy is blocked)
+(no findings)
+
+$ gofmt check for changed and new Go files
+(all changed and new Go files are formatted)
+
+$ sh scripts/check-cw2.sh race
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+clang
+/Users/anabia/Downloads/6CC545-CW1-main-2/6CC545-CW1/source/go.mod
+ok  	example.edu/6cc545/cw1/internal/events	1.492s
+ok  	example.edu/6cc545/cw1/internal/storage	2.847s
+ok  	example.edu/6cc545/cw1/internal/security	3.606s
+ok  	example.edu/6cc545/cw1/internal/membership	2.026s
+ok  	example.edu/6cc545/cw1/internal/transfer	3.068s
+ok  	example.edu/6cc545/cw1/internal/syncstate	2.425s
+
+################ CW2-AT3: Compose configurations
+
+$ docker compose version
+Docker Compose version v5.8.1
+base image golang:1.27.3-bookworm golang@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+base image debian:bookworm-slim debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+Go in the build image: go1.27.3
+
+$ docker compose config --quiet   # cleartext lab profile
+valid
+
+$ dc config --quiet   # secure three-node profile on isolated host ports
+valid
+
+$ Check existing secrets-renewed credentials without regenerating them
+ok: all required credential files exist; private parent directory is mode 700
+Existing credentials will be reused; no keys or certificates will be regenerated.
+(reader and writer tokens issued into a private temporary folder; not printed)
+
+$ Check or start the isolated cw2-final-current-3 deployment
+ok: reusing the three retained data volumes; creating containers and network
+
+$ dc up --build -d
+ Image cw2-final-current-3-node-b Building 
+ Image cw2-final-current-3-node-c Building 
+ Image cw2-final-current-3-node-a Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.89kB done
+#1 DONE 0.0s
+
+#2 [node-c internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.15kB done
+#2 DONE 0.0s
+
+#3 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#3 DONE 0.1s
+
+#4 [node-a internal] load metadata for docker.io/library/debian:bookworm-slim
+#4 DONE 0.1s
+
+#5 [node-b internal] load .dockerignore
+#5 transferring context: 209B done
+#5 DONE 0.0s
+
+#6 [node-b runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#6 resolve docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e 0.0s done
+#6 DONE 0.0s
+
+#7 [node-c build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#7 resolve docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 0.0s done
+#7 DONE 0.0s
+
+#8 [node-a internal] load build context
+#8 transferring context: 62.88kB 0.0s done
+#8 DONE 0.0s
+
+#9 [node-a build 2/7] WORKDIR /src
+#9 CACHED
+
+#10 [node-a build 3/7] COPY source/go.mod source/go.sum ./
+#10 CACHED
+
+#11 [node-b build 4/7] RUN go mod download
+#11 CACHED
+
+#12 [node-c build 5/7] COPY source/ ./
+#12 DONE 0.1s
+
+#13 [node-b build 6/7] RUN mkdir -p /out && CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#13 DONE 9.9s
+
+#14 [node-a build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#14 DONE 0.6s
+
+#15 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#15 CACHED
+
+#16 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#16 DONE 0.0s
+
+#17 [node-c runtime 4/5] COPY --from=build /out/probe /app/probe
+#17 DONE 0.0s
+
+#18 [node-a runtime 5/5] WORKDIR /app
+#18 DONE 0.0s
+
+#19 [node-c] exporting to image
+#19 exporting layers
+#19 exporting layers 0.5s done
+#19 exporting manifest sha256:69eb5df1712fadc3df61df1c8cc9cd3a91e3b94e1850194ab2243e3519a37c66 0.0s done
+#19 exporting config sha256:78e0ef86046fc2a68ede050f528deb35ea290594ad0b3ac260c30b5a8020a6ad 0.0s done
+#19 exporting attestation manifest sha256:43ee5be0ee43f6981a50b26d5c31a0944dac081b4e0bb8b70d92b50178525d2b 0.0s done
+#19 exporting manifest list sha256:e47b61f90710ac4c9e39c140ce7c14095900ba18d44b073d222f719245b7e3f6 0.0s done
+#19 naming to docker.io/library/cw2-final-current-3-node-c:latest
+#19 naming to docker.io/library/cw2-final-current-3-node-c:latest done
+#19 unpacking to docker.io/library/cw2-final-current-3-node-c:latest
+#19 unpacking to docker.io/library/cw2-final-current-3-node-c:latest 0.2s done
+#19 DONE 0.8s
+
+#20 [node-b] exporting to image
+#20 exporting layers 0.5s done
+#20 exporting manifest sha256:00873cbfd4344c7fd54d115bb1ddc9ec0c591dde26a2408f5deba1a8ed018450 0.0s done
+#20 exporting config sha256:5f791b2a477f3bc1b337319bfef8b54a206692ed44a40449e4bc732f7be7e804 0.0s done
+#20 exporting attestation manifest sha256:d7055cda6ff7a0d4263a486eb7dda54703b2bf49d994cb7243dfb2adcaaf22ea 0.0s done
+#20 exporting manifest list sha256:388965b12a73b2d32cf37f3ad76aa37d758af1b6fbd0b53360d268aacbd7ec5a 0.0s done
+#20 naming to docker.io/library/cw2-final-current-3-node-b:latest done
+#20 unpacking to docker.io/library/cw2-final-current-3-node-b:latest 0.2s done
+#20 DONE 0.8s
+
+#21 [node-a] exporting to image
+#21 exporting layers 0.5s done
+#21 exporting manifest sha256:f8dd3fe63fc284ca20e7979e6a6d9b7cc8256f6bf74663a757ace3dcaa7d837e 0.0s done
+#21 exporting config sha256:08d025ea225310d6759b1ceef0a757d53a19940ccc876e7de0bc9da469e60bf6 0.0s done
+#21 exporting attestation manifest sha256:ba8056c390da829a212d3ba10b70fbb5b5ccdfbbc2e4cd167b36e094b6287504 0.0s done
+#21 exporting manifest list sha256:0eaa10b074528bf50dc9d6f7e88ad8f60d4601e30b7a3e3706f71975a2bbb699 0.0s done
+#21 naming to docker.io/library/cw2-final-current-3-node-a:latest done
+#21 unpacking to docker.io/library/cw2-final-current-3-node-a:latest 0.2s done
+#21 DONE 0.8s
+
+#22 [node-b] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-a] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-c] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-final-current-3-node-a Built 
+ Image cw2-final-current-3-node-b Built 
+ Image cw2-final-current-3-node-c Built 
+ Network cw2-final-current-3_peers Creating 
+ Network cw2-final-current-3_peers Created 
+ Container cw2-final-current-3-node-c-1 Creating 
+ Container cw2-final-current-3-node-a-1 Creating 
+ Container cw2-final-current-3-node-b-1 Creating 
+ Container cw2-final-current-3-node-a-1 Created 
+ Container cw2-final-current-3-node-c-1 Created 
+ Container cw2-final-current-3-node-b-1 Created 
+ Container cw2-final-current-3-node-c-1 Starting 
+ Container cw2-final-current-3-node-a-1 Starting 
+ Container cw2-final-current-3-node-b-1 Starting 
+ Container cw2-final-current-3-node-c-1 Started 
+ Container cw2-final-current-3-node-a-1 Started 
+ Container cw2-final-current-3-node-b-1 Started 
+ok: 3 containers healthy
+
+$ dc ps
+SERVICE   STATE     <no value>   PORTS
+node-a    running   healthy      127.0.0.1:18451->8443/tcp
+node-b    running   healthy      127.0.0.1:18452->8443/tcp
+node-c    running   healthy      127.0.0.1:18453->8443/tcp
+
+################ CW2-AT4: HTTPS and JWT security
+
+$ Plain HTTP must be rejected by the HTTPS listener
+ok: HTTPS listener rejected plaintext HTTP with 400
+
+$ GET /v1/files without a token must return 401
+HTTP 401
+
+$ Reader token attempting POST /v1/files/f1.txt must return 403
+HTTP 403
+
+$ Writer token uploads f1.txt to node-a
+POST f1.txt on node-a -> 201
+
+################ CW2-AT5: authenticated membership
+
+$ Wait for authenticated mTLS membership announcements
+ok: node-b is online
+ok: node-c is online
+ok: node-a is online
+ok: node-c is online
+ok: node-a is online
+ok: node-b is online
+
+################ CW2-AT6: transfer integrity and remote metadata
+
+$ Verify f1.txt replicated to all three nodes
+ok: node-a f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+ok: node-b f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+ok: node-c f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+
+$ Verify local catalogue metadata on node-a
+ok: catalogue name, size, SHA-256, version and writer ID
+
+$ Verify remote metadata from node-a for node-b
+ok: node-a retrieved node-b's matching file metadata over gRPC
+
+$ Upload 1 MiB of random data to node-a
+POST big.bin on node-a -> 201
+
+$ Verify exact 1 MiB contents through all three HTTPS APIs
+ok: node-a big.bin size=1048576 sha256=6e111a62c0e7ce59c688dfa9d9cbe2d5b687f2f2d12d8b5d77267d822440ba31
+ok: node-b big.bin size=1048576 sha256=6e111a62c0e7ce59c688dfa9d9cbe2d5b687f2f2d12d8b5d77267d822440ba31
+ok: node-c big.bin size=1048576 sha256=6e111a62c0e7ce59c688dfa9d9cbe2d5b687f2f2d12d8b5d77267d822440ba31
+
+$ Verify exact 1 MiB contents in all three persistent Docker volumes
+ok: cw2-final-current-3_data-a size=1048576 sha256=6e111a62c0e7ce59c688dfa9d9cbe2d5b687f2f2d12d8b5d77267d822440ba31
+ok: cw2-final-current-3_data-b size=1048576 sha256=6e111a62c0e7ce59c688dfa9d9cbe2d5b687f2f2d12d8b5d77267d822440ba31
+ok: cw2-final-current-3_data-c size=1048576 sha256=6e111a62c0e7ce59c688dfa9d9cbe2d5b687f2f2d12d8b5d77267d822440ba31
+
+$ Concurrent same-name writes on node-b and node-c
+POST same.txt on node-c -> 201
+POST same.txt on node-b -> 201
+
+$ Wait for same.txt to converge to one valid winning version
+ok: all nodes converged to 55e0b7daa05d4be6d057b55f94d834bac7f7fa1ab6b6667bd07243567aa7b6a0
+
+$ Check live diagnostics on all three nodes (at least three files, two active peers, zero failed transfers)
+ok: node-a peers=2/2 files=4 transfers_failed=0; full snapshot: {"events": {"received": 4}, "files": {"count": 4}, "membership": {"accepted": 67, "active": 2, "expired": 0, "incarnation": 7, "known": 2}, "node_id": "node-a", "peers": {"active": 2, "known": 2}, "transfers": {"attempted": 2, "failed": 0, "succeeded": 2}}
+ok: node-b peers=2/2 files=4 transfers_failed=0; full snapshot: {"events": {"received": 4}, "files": {"count": 4}, "membership": {"accepted": 66, "active": 2, "expired": 0, "incarnation": 7, "known": 2}, "node_id": "node-b", "peers": {"active": 2, "known": 2}, "transfers": {"attempted": 3, "failed": 0, "succeeded": 3}}
+ok: node-c peers=2/2 files=4 transfers_failed=0; full snapshot: {"events": {"received": 4}, "files": {"count": 4}, "membership": {"accepted": 68, "active": 2, "expired": 0, "incarnation": 4, "known": 2}, "node_id": "node-c", "peers": {"active": 2, "known": 2}, "transfers": {"attempted": 2, "failed": 0, "succeeded": 2}}
+
+################ CW2-AT5/AT7: peer outage and recovery
+
+$ Stop node-a and wait for its membership lease to expire
+ Container cw2-final-current-3-node-a-1 Stopping 
+ Container cw2-final-current-3-node-a-1 Stopped 
+ok: node-a is offline
+ok: node-a is offline
+
+$ Upload a new file to node-b while node-a is stopped
+POST f2.txt on node-b -> 201
+ok: node-c f2.txt size=32 sha256=bdafbad7d1f678a7157fcb49d933c7110996e7432d28b03ad758e901b40cf429
+
+$ Restart node-a and wait for health and membership recovery
+ Container cw2-final-current-3-node-a-1 Starting 
+ Container cw2-final-current-3-node-a-1 Started 
+ok: 3 containers healthy
+ok: node-a membership recovered
+ok: node-a is online
+ok: node-a is online
+ok: node-a f2.txt size=32 sha256=bdafbad7d1f678a7157fcb49d933c7110996e7432d28b03ad758e901b40cf429
+
+$ Restart node-b and verify persistent data and membership
+ Container cw2-final-current-3-node-b-1 Restarting 
+ Container cw2-final-current-3-node-b-1 Started 
+ok: 3 containers healthy
+ok: node-b is online
+ok: node-b f1.txt size=22 sha256=6140c60feac9705046268776154c218d65dae038f882349627379d27ee36c45a
+ok: node-b f2.txt size=32 sha256=bdafbad7d1f678a7157fcb49d933c7110996e7432d28b03ad758e901b40cf429
+
+################ CW2-AT7: logs, partial files and clean shutdown
+
+$ Check container logs for likely credential material
+ok: no likely token or private-key strings found in container logs
+
+$ Stop all three containers cleanly
+ Container cw2-final-current-3-node-a-1 Stopping 
+ Container cw2-final-current-3-node-b-1 Stopping 
+ Container cw2-final-current-3-node-c-1 Stopping 
+ Container cw2-final-current-3-node-b-1 Stopped 
+ Container cw2-final-current-3-node-c-1 Stopped 
+ Container cw2-final-current-3-node-a-1 Stopped 
+node-a state=exited exit_code=0 oom_killed=false
+node-b state=exited exit_code=0 oom_killed=false
+node-c state=exited exit_code=0 oom_killed=false
+
+$ Check persistent volumes for leftover temporary files
+ok: no .tmp-* files in cw2-final-current-3_data-a
+ok: no .tmp-* files in cw2-final-current-3_data-b
+ok: no .tmp-* files in cw2-final-current-3_data-c
+
+$ Remove final-test containers and network; retain named volumes
+ Container cw2-final-current-3-node-b-1 Stopping 
+ Container cw2-final-current-3-node-a-1 Stopping 
+ Container cw2-final-current-3-node-c-1 Stopping 
+ Container cw2-final-current-3-node-b-1 Stopped 
+ Container cw2-final-current-3-node-b-1 Removing 
+ Container cw2-final-current-3-node-c-1 Stopped 
+ Container cw2-final-current-3-node-c-1 Removing 
+ Container cw2-final-current-3-node-a-1 Stopped 
+ Container cw2-final-current-3-node-a-1 Removing 
+ Container cw2-final-current-3-node-b-1 Removed 
+ Container cw2-final-current-3-node-c-1 Removed 
+ Container cw2-final-current-3-node-a-1 Removed 
+ Network cw2-final-current-3_peers Removing 
+ Network cw2-final-current-3_peers Removed 
+ok: all three cw2-final-current-3 data volumes remain; no volume deletion requested
+
+################ CW2-AT6: conflict policy at version 5 in both arrival orders
+
+$ Run the separate Week 10 conflict-policy acceptance test with isolated ports and a new transcript
+FAILED: refusing to overwrite evidence/week10/conflict-run-final-acceptance-2.txt
+
+FAILED (exit 1): CW2_CONFLICT_TRANSCRIPT="${CW2_FINAL_CONFLICT_TRANSCRIPT:-evidence/week10/conflict-run-final-acceptance-2.txt}" CW2_TEST_BASE_PORT=18641 bash scripts/week10-conflict-check.sh

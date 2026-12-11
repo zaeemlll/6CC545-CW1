@@ -1,4 +1,4 @@
-6CC545 - Test Results (CW1 historical; CW2 Week 8)
+6CC545 - Test Results (CW1 historical and CW2 final verification)
 Student number: 100874830
 Repository: https://github.com/zaeemlll/6CC545-CW1.git
 
@@ -91,7 +91,154 @@ The following Week 8 checks passed:
 Detailed commands, results and test coverage are recorded in:
 evidence/week08/go-quality-checks.md
 
-Docker Compose validation, image builds and three-node container
-integration were not run because the available Docker executables
-were incompatible with this Intel Mac. See:
+The Week 8 Git checkpoint contains conflicting records about Docker
+Compose validation, image builds and three-node container integration.
+The supporting docker-environment.md file records successful outcomes,
+but I cannot independently confirm that these commands and tests were
+executed. The Week 8 Docker execution is therefore treated as
+unverified, and the recorded Docker outcomes should not be presented
+as confirmed test results. See:
 evidence/week08/docker-environment.md
+
+
+===== CW2 FINAL INTEGRATION — 10 DECEMBER 2026 =====
+
+Environment:
+- Go 1.27.1, darwin/arm64.
+- Docker Compose v5.8.1.
+- Secure deployment: compose.secure.yaml.
+- Isolated final Compose project: cw2-final-current-3.
+- Host HTTPS ports: 18451 (node-a), 18452 (node-b), 18453 (node-c).
+- Persistent volumes: cw2-final-current-3_data-a, data-b and data-c.
+- The tested working tree was based on commit
+  ec602d6c3102edc22dcefbe15561f7977ce623cf and contained uncommitted
+  changes. These results do not describe the immutable Week 10 tag.
+
+Go verification:
+- go build ./... — passed.
+- go test ./... -count=1 -timeout 60s — passed.
+- go test -tags acceptance ./... -count=1 -timeout 60s — passed.
+- go test -race -tags acceptance ./... -count=1 -timeout 120s — passed;
+  358 tests and subtests passed, with 0 failures and 0 skips.
+- go test -race ./... — passed in the separate post-acceptance quality rerun.
+- go vet ./... — passed with no reported findings.
+- go mod verify — all modules verified.
+- gofmt and git diff --check — passed.
+- Docker Compose configuration and test/acceptance image builds — passed.
+- staticcheck was not run because installation was blocked by the Go
+  module proxy. It is not recorded as a passed check.
+
+Secure deployment and live integration:
+- All three secure node containers started and became healthy.
+- Plain HTTP to the HTTPS listener was rejected.
+- An unauthenticated protected API request returned HTTP 401.
+- A reader attempting a write received HTTP 403.
+- A writer upload succeeded.
+- Peer membership and remote metadata checks succeeded.
+- Uploaded files replicated across all three nodes with matching SHA-256
+  digests. A 1 MiB file was also checked across node APIs and volumes.
+- Concurrent same-name writes converged on one valid winning version.
+- Live diagnostics on each node reported two known and active peers,
+  four files and zero failed transfers.
+- A node outage was tested. The remaining nodes continued operating;
+  after restart, membership and file data recovered.
+- Persistent data was checked after node restart.
+- Container logs were checked for likely token and private-key strings;
+  none were found.
+- Containers stopped cleanly, no .tmp-* files remained in the data
+  volumes, and the final test containers and network were removed.
+  The three named data volumes were intentionally retained.
+
+Conflict verification:
+- The outer final-acceptance rerun completed its checks through AT7.
+  Its separate Week 10 conflict stage did not run because the default
+  transcript already existed; the script stopped rather than overwrite it.
+- A separate Week 10 conflict-check rerun then passed both isolated live
+  scenarios, testing equal-version writes in both arrival orders.
+- All three nodes converged on node-c's version-5 content in both runs.
+- TestPlanSelectsHigherVersionAndWriterID passed, including the higher
+  version and lexical writer-ID tie-break cases.
+- TestPlanRejectsEquivocation passed.
+- The separate conflict-check rerun reported both arrival-order checks
+  and the equivocation test as passed.
+
+Limitations:
+- These results describe the recorded tests and live scenarios only;
+  they do not prove the absence of all defects or security weaknesses.
+- Live quarantine behaviour was not independently demonstrated in
+  this acceptance run. Automated quarantine tests cover preservation
+  of conflicting versions and the live file, idempotency, tamper
+  detection and stale metadata rejection.
+- The outer final-acceptance rerun did not complete the full script:
+  it stopped at the Week 10 transcript-overwrite safeguard. The separate
+  Week 10 rerun passed; the two runs must not be described as one
+  uninterrupted successful final-acceptance execution.
+
+Detailed evidence:
+- evidence/final/acceptance-run-rerun-20261211.txt
+- evidence/week10/conflict-run-final-acceptance-rerun-20261211-b.txt
+- evidence/final/post-acceptance-quality-rerun.txt
+- evidence/final-integration/cw2-evidence-record.md
+
+The final acceptance run was performed against the uncommitted working
+tree. No commit, push, tag or submission archive was created by that
+run.
+
+===== WEEK 9 SECURITY RE-VERIFICATION — 11 DECEMBER 2026 =====
+
+A fresh isolated three-node deployment was tested against the uncommitted
+working tree based on commit
+ec602d6c3102edc22dcefbe15561f7977ce623cf. This is post-tag verification,
+not a test of the immutable Week 9 commit.
+
+Transcript:
+evidence/week09/compose-secure-tls13-finalcheck-20261211.txt
+
+Results:
+- All three secure nodes became healthy.
+- HTTPS health checks returned HTTP 200; plaintext HTTP was rejected.
+- The public API rejected an untrusted server CA.
+- TLS 1.3 connections succeeded; TLS 1.2 connections were rejected with
+  a protocol-version alert.
+- A registered peer client certificate was accepted.
+- Missing client certificates, an untrusted client CA and a hostname
+  mismatch were rejected by the private peer listener.
+- An unauthenticated protected API request returned HTTP 401.
+- A reader write request returned HTTP 403.
+- A writer upload returned HTTP 201, with four deliveries and zero drops.
+- Remote peer metadata requests succeeded.
+- Forged, expired, wrong-audience, wrong-issuer and malformed JWTs were
+  rejected with HTTP 401. Basic authentication was also rejected.
+- Missing required JWT and TLS configuration prevented node startup
+  with the expected configuration errors.
+- The log check found no matching credential material.
+- The test containers and network were removed without deleting
+  persistent data volumes.
+
+These results verify the TLS 1.3 minimum and the additional security
+checks in the tested working-tree state. They do not change or replace
+the immutable Week 9 historical checkpoint.
+===== FULL FINAL ACCEPTANCE — 11 DECEMBER 2026 =====
+
+The final acceptance script completed against the uncommitted working
+tree based on ec602d6c3102edc22dcefbe15561f7977ce623cf.
+
+Transcript:
+evidence/final/acceptance-run-complete-20261211.txt
+
+Conflict transcript:
+evidence/week10/conflict-run-final-acceptance-complete-20261211.txt
+
+Results:
+- 358 race-enabled acceptance tests and subtests passed, with zero
+  failures or skips.
+- Go tests, race tests, go vet, formatting and Compose checks passed.
+- The three-node HTTPS/JWT deployment, replication, diagnostics,
+  outage recovery and conflict-resolution checks passed.
+- Both conflict arrival orders selected node-c's version-5 content.
+- Staticcheck was not run because installation was blocked by the
+  Go module proxy.
+
+This is post-tag working-tree verification, not a test of the immutable
+Week 10 tag. Earlier failed and partial transcripts remain preserved.
+No final commit, push, tag or submission archive was created by this run.

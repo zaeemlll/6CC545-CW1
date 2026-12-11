@@ -16,7 +16,7 @@ func main() {
 	u := flag.String("url", "http://127.0.0.1:8080/healthz", "health URL")
 	ca := flag.String("ca", "", "PEM trust root")
 	flag.Parse()
-	cfg := &tls.Config{MinVersion: tls.VersionTLS12}
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13}
 	if *ca != "" {
 		pem, e := os.ReadFile(*ca)
 		if e != nil {

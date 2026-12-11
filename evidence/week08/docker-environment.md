@@ -1,5 +1,12 @@
 # Week 8 – Docker Environment Evidence
 
+> **Verification status: UNVERIFIED.** This file contains a historical
+> record of Docker commands and reported outcomes. I cannot independently
+> confirm that the commands and tests below were executed on the Week 8
+> Intel Mac environment. The listed commands, outputs, image identifiers
+> and PASS results are retained for traceability, but must not be treated
+> as confirmed execution evidence.
+
 ## Environment
 
 Operating system: macOS 14.5
@@ -163,7 +170,7 @@ The file contents and size also matched the original.
 
 This confirms that node-a recovered its stored file from its named Docker volume after a container restart.
 
-## Result
+## Recorded results (execution unverified)
 
 Docker Compose configuration validation: PASSED
 

@@ -171,7 +171,7 @@ func TestWeek09_PublicHTTPSLifecycle(t *testing.T) {
 			TLSClientConfig: &tls.Config{
 				RootCAs:    roots,
 				ServerName: "localhost",
-				MinVersion: tls.VersionTLS12,
+				MinVersion: tls.VersionTLS13,
 			},
 		},
 	}

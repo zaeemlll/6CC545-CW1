@@ -1,0 +1,97 @@
+CW2 POST-ACCEPTANCE QUALITY VERIFICATION
+Date: 2026-12-10T02:05:50Z
+Working directory: /Users/anabia/Downloads/6CC545-CW1-main-2/6CC545-CW1
+Base commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+
+===== GO VERSION =====
+go version go1.27.1 darwin/arm64
+
+===== FULL TEST SUITE =====
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	0.885s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.265s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	1.679s
+ok  	example.edu/6cc545/cw1/internal/config	2.021s
+ok  	example.edu/6cc545/cw1/internal/events	3.119s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.682s
+ok  	example.edu/6cc545/cw1/internal/ipc	3.913s
+ok  	example.edu/6cc545/cw1/internal/membership	4.132s
+ok  	example.edu/6cc545/cw1/internal/model	4.072s
+ok  	example.edu/6cc545/cw1/internal/peerfiles	4.369s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.004s
+ok  	example.edu/6cc545/cw1/internal/security	4.196s
+ok  	example.edu/6cc545/cw1/internal/state	4.009s
+ok  	example.edu/6cc545/cw1/internal/storage	4.790s
+ok  	example.edu/6cc545/cw1/internal/syncstate	3.741s
+?   	example.edu/6cc545/cw1/internal/transfer	[no test files]
+
+===== FULL RACE TEST SUITE =====
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.571s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.920s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.903s
+ok  	example.edu/6cc545/cw1/internal/config	2.153s
+ok  	example.edu/6cc545/cw1/internal/events	3.248s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.420s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.180s
+ok  	example.edu/6cc545/cw1/internal/membership	3.763s
+ok  	example.edu/6cc545/cw1/internal/model	4.191s
+ok  	example.edu/6cc545/cw1/internal/peerfiles	4.568s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.481s
+ok  	example.edu/6cc545/cw1/internal/security	4.296s
+ok  	example.edu/6cc545/cw1/internal/state	4.439s
+ok  	example.edu/6cc545/cw1/internal/storage	5.134s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.227s
+?   	example.edu/6cc545/cw1/internal/transfer	[no test files]
+
+===== ACCEPTANCE RACE TEST SUITE =====
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.623s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	2.075s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.667s
+ok  	example.edu/6cc545/cw1/internal/config	2.999s
+ok  	example.edu/6cc545/cw1/internal/events	3.417s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.097s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.271s
+ok  	example.edu/6cc545/cw1/internal/membership	5.465s
+ok  	example.edu/6cc545/cw1/internal/model	4.642s
+ok  	example.edu/6cc545/cw1/internal/peerfiles	5.128s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.673s
+ok  	example.edu/6cc545/cw1/internal/security	4.951s
+ok  	example.edu/6cc545/cw1/internal/state	4.926s
+ok  	example.edu/6cc545/cw1/internal/storage	5.517s
+ok  	example.edu/6cc545/cw1/internal/syncstate	3.938s
+ok  	example.edu/6cc545/cw1/internal/transfer	4.269s
+
+===== GO VET =====
+
+===== GO MODULE VERIFICATION =====
+all modules verified
+
+===== GOFMT CHECK =====
+
+===== GIT DIFF CHECK =====
+
+===== SHELL SCRIPT SYNTAX =====
+All shell scripts parsed successfully.

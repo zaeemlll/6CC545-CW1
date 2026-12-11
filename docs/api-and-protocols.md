@@ -866,6 +866,30 @@ limit and content-integrity checks. A successful metadata comparison
 does not by itself mean that file contents have been transferred;
 the fetch and integrity checks are separate operations.
 
+### Network and resource bounds
+
+The default network operation timeout is two seconds. The
+`-timeout` setting can change it, but configuration validation
+requires a value greater than zero and no more than 30 seconds.
+
+Both public and private HTTP servers use the configured timeout for
+`ReadHeaderTimeout`, twice that value for `ReadTimeout` and
+`WriteTimeout`, and 30 seconds for `IdleTimeout`. Graceful HTTP
+shutdown also uses the configured timeout before falling back to
+closing the server.
+
+The legacy TCP listener permits at most 32 concurrent connection
+handlers. A connection that sends no first byte is limited by a
+first-byte deadline of at most 250 milliseconds (or the configured
+timeout if shorter). The complete connection operation is also
+bounded by the configured timeout.
+
+Event forwarding makes at most three attempts. Each attempt has a
+two-second timeout. Reconciliation runs every five seconds, uses
+two workers and a bounded work queue, and limits each reconciliation
+operation to 30 seconds. These limits bound individual operations;
+they do not guarantee that an unavailable peer will complete work.
+
 ### Conflict policy
 
 The reconciliation policy uses these rules:
@@ -914,6 +938,7 @@ listener when secure mode is required.
 | `/v1/messages` | GET | Read the recent in-memory message inbox | Reader JWT |
 | `/v1/remote-files?peer_id={id}` | GET | Retrieve file metadata from a selected peer | Reader JWT |
 | `/v1/events` | POST | Publish event metadata to the local event bus | Writer JWT |
+| `/v1/diagnostics` | GET | Return node, peer, file, event, transfer and membership statistics | Reader JWT |
 
 In non-secure coursework stages, the JWT requirements in this table
 do not apply. In secure mode, the public API uses HTTPS and JWT
@@ -1001,5 +1026,5 @@ failures belong in the corresponding evidence records under
 `evidence/final-integration`.
 
 The route list above is based on the application route registrations.
-It intentionally does not list unregistered routes such as
-`/v1/diagnostics`, `/v1/membership` or `/v1/peer/hello`.
+The diagnostics endpoint returns a live operational snapshot. The
+application does not register `/v1/membership` or `/v1/peer/hello`.

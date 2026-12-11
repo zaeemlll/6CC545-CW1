@@ -12,7 +12,11 @@ import (
 )
 
 // PeerMembership accepts membership announcements from enrolled peers over mTLS.
-func PeerMembership(table *membership.Table, registry *state.Registry) http.HandlerFunc {
+func PeerMembership(
+	table *membership.Table,
+	registry *state.Registry,
+	onJoin ...func(),
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
@@ -68,7 +72,16 @@ func PeerMembership(table *membership.Table, registry *state.Registry) http.Hand
 			return
 		}
 
-		err = table.Accept(announcement, peerID, time.Now())
+		now := time.Now()
+		wasActive := false
+		for _, peer := range table.ActiveSnapshot(now) {
+			if peer.ID == peerID {
+				wasActive = true
+				break
+			}
+		}
+
+		err = table.Accept(announcement, peerID, now)
 		if err != nil {
 			switch {
 			case errors.Is(err, membership.ErrReplay):
@@ -86,6 +99,14 @@ func PeerMembership(table *membership.Table, registry *state.Registry) http.Hand
 		if err := registry.SetStatus(peerID, "online"); err != nil {
 			ErrorJSON(w, http.StatusServiceUnavailable, "peer_status_update_failed")
 			return
+		}
+
+		if len(onJoin) > 1 && onJoin[1] != nil {
+			onJoin[1]()
+		}
+
+		if !wasActive && len(onJoin) > 0 && onJoin[0] != nil {
+			onJoin[0]()
 		}
 
 		WriteJSON(w, http.StatusAccepted, map[string]string{

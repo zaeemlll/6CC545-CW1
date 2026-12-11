@@ -1,4 +1,3 @@
-
 //go:build acceptance
 
 package events
@@ -445,7 +444,7 @@ func TestForwardStopsWhenBusCloses(t *testing.T) {
 
 func TestBufferedEventsDrainAfterCancelAndClose(t *testing.T) {
 	tests := []struct {
-		name    string
+		name     string
 		shutDown func(*Bus, *Subscription)
 	}{
 		{
@@ -570,5 +569,68 @@ func TestPublishWhileSubscribersJoinAndLeave(t *testing.T) {
 	case err := <-failures:
 		t.Fatalf("concurrent publication or subscription failed: %v", err)
 	default:
+	}
+}
+
+func TestTwentyEventsFastAndSlowSubscribers(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+
+	fastA, err := b.Subscribe("file.added")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fastB, err := b.Subscribe("file.added")
+	if err != nil {
+		t.Fatal(err)
+	}
+	slow, err := b.Subscribe("file.added")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const total = 20
+	var fastACount, fastBCount, slowDelivered, slowDropped int
+
+	for i := 0; i < total; i++ {
+		e := event("twenty-" + strconv.Itoa(i))
+		delivery, err := b.Publish(e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantDelivered, wantDropped := 3, 0
+		if i >= 4 {
+			wantDelivered, wantDropped = 2, 1
+		}
+		if delivery.Delivered != wantDelivered || delivery.Dropped != wantDropped {
+			t.Fatalf("publish %d: delivery=%+v, want %d delivered and %d dropped",
+				i, delivery, wantDelivered, wantDropped)
+		}
+
+		receive(t, fastA, e)
+		fastACount++
+		receive(t, fastB, e)
+		fastBCount++
+	}
+
+	for i := 0; i < 4; i++ {
+		got, ok := <-slow.C
+		if !ok || got != event("twenty-"+strconv.Itoa(i)) {
+			t.Fatalf("slow subscriber event %d: got=%+v open=%v", i, got, ok)
+		}
+		slowDelivered++
+	}
+
+	// The slow queue was full for the remaining 16 publications.
+	slowDropped = total - slowDelivered
+
+	if fastACount != total || fastBCount != total {
+		t.Fatalf("fast counts = %d and %d, want %d each", fastACount, fastBCount, total)
+	}
+	if slowDelivered != 4 || slowDropped != 16 {
+		t.Fatalf("slow counts = %d delivered, %d dropped; want 4 and 16", slowDelivered, slowDropped)
 	}
 }

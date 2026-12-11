@@ -64,3 +64,34 @@ func TestWeek04_InvalidMessage(t *testing.T) {
 		}
 	}
 }
+
+func TestMessageTextLimits(t *testing.T) {
+	tests := []struct {
+		name    string
+		text    string
+		wantErr bool
+	}{
+		{name: "empty", text: "", wantErr: true},
+		{name: "one byte", text: "x"},
+		{name: "512 bytes", text: strings.Repeat("x", MaxTextBytes)},
+		{name: "513 bytes", text: strings.Repeat("x", MaxTextBytes+1), wantErr: true},
+		{name: "512 UTF-8 bytes", text: strings.Repeat("é", MaxTextBytes/2)},
+		{name: "over 512 UTF-8 bytes", text: strings.Repeat("é", MaxTextBytes/2+1), wantErr: true},
+		{name: "invalid UTF-8", text: string([]byte{0xff}), wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := Message{
+				Version:   Version,
+				RequestID: "r1",
+				NodeID:    "node-a",
+				Text:      tt.text,
+			}
+			err := m.Validate()
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("Validate() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}

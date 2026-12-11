@@ -1,0 +1,344 @@
+Week 9 secure deployment verification
+Date: 2026-12-11T12:00:06Z
+Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+Host ports: 18471, 18472, 18473
+
+$ Check Docker Compose and Go
+Docker Compose version v5.8.1
+go1.27.1
+
+$ Check isolated Week 9 Docker resources and preserve existing data volumes
+No existing Week 9 containers, networks or volumes.
+
+$ Validate and reuse the existing private certificate set
+secrets-renewed/node-a/server.crt: OK
+node-a: certificate, identity, validity and key match verified.
+secrets-renewed/node-b/server.crt: OK
+node-b: certificate, identity, validity and key match verified.
+secrets-renewed/node-c/server.crt: OK
+node-c: certificate, identity, validity and key match verified.
+Existing CA and JWT key are present. No credentials were regenerated.
+
+$ Generate reader and writer JWTs without printing them
+Reader and writer tokens created in a private temporary directory.
+
+$ Validate secure Compose configuration
+      SECURITY_MODE: required
+      SECURITY_MODE: required
+      SECURITY_MODE: required
+
+$ Build and start the isolated three-node deployment
+ Image cw2-week09-tls13-finalcheck-node-b Building 
+ Image cw2-week09-tls13-finalcheck-node-c Building 
+ Image cw2-week09-tls13-finalcheck-node-a Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.94kB done
+#1 DONE 0.0s
+
+#2 [node-b internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.15kB 0.0s done
+#2 DONE 0.0s
+
+#3 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#3 DONE 0.0s
+
+#4 [node-b internal] load metadata for docker.io/library/debian:bookworm-slim
+#4 DONE 0.0s
+
+#5 [node-c internal] load .dockerignore
+#5 transferring context: 209B done
+#5 DONE 0.0s
+
+#6 [node-b runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#6 resolve docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e 0.0s done
+#6 DONE 0.0s
+
+#7 [node-b build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#7 resolve docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 0.0s done
+#7 DONE 0.0s
+
+#8 [node-c internal] load build context
+#8 transferring context: 9.65kB 0.0s done
+#8 DONE 0.0s
+
+#9 [node-a build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#9 CACHED
+
+#10 [node-a build 2/7] WORKDIR /src
+#10 CACHED
+
+#11 [node-a build 4/7] RUN go mod download
+#11 CACHED
+
+#12 [node-a build 6/7] RUN mkdir -p /out && CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#12 CACHED
+
+#13 [node-a runtime 3/5] COPY --from=build /out/node /app/node
+#13 CACHED
+
+#14 [node-a runtime 4/5] COPY --from=build /out/probe /app/probe
+#14 CACHED
+
+#15 [node-a runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#15 CACHED
+
+#16 [node-a build 3/7] COPY source/go.mod source/go.sum ./
+#16 CACHED
+
+#17 [node-a build 5/7] COPY source/ ./
+#17 CACHED
+
+#18 [node-a runtime 5/5] WORKDIR /app
+#18 CACHED
+
+#16 [node-b build 3/7] COPY source/go.mod source/go.sum ./
+#16 CACHED
+
+#9 [node-b build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#9 CACHED
+
+#13 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#13 CACHED
+
+#14 [node-b runtime 4/5] COPY --from=build /out/probe /app/probe
+#14 CACHED
+
+#10 [node-b build 2/7] WORKDIR /src
+#10 CACHED
+
+#11 [node-b build 4/7] RUN go mod download
+#11 CACHED
+
+#17 [node-b build 5/7] COPY source/ ./
+#17 CACHED
+
+#12 [node-b build 6/7] RUN mkdir -p /out && CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#12 CACHED
+
+#15 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#15 CACHED
+
+#19 [node-a] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:cb6cc3d66d60603dfe9e75c06d06dfd0458abfeb539c019529b8fc20aeb7a192 0.1s done
+#19 exporting config sha256:cf13793839b1d89093c05676321b9fb9afc4ed533dcf490d691aab67071e18ba
+#19 ...
+
+#20 [node-c] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:479ca0a06b7612cea5ccbed0da3b0e5053f37d36a6bac098a0bbe99caf61a1b0 0.1s done
+#20 exporting config sha256:e452411d627ff0a2f76681181352f26db2630c41dcf19f3692e353e27a9ff35a 0.0s done
+#20 exporting attestation manifest sha256:0f24f2704565022d6fd45f5e66305ff7bfe5da5e13972d71326939f0aba31c84 0.0s done
+#20 exporting manifest list sha256:1afdcd5a93b7bc0319881ee75f847f778f118048000b5df9b5c80a247240e72a 0.0s done
+#20 naming to docker.io/library/cw2-week09-tls13-finalcheck-node-c:latest done
+#20 unpacking to docker.io/library/cw2-week09-tls13-finalcheck-node-c:latest done
+#20 DONE 0.2s
+
+#19 [node-a] exporting to image
+#19 exporting config sha256:cf13793839b1d89093c05676321b9fb9afc4ed533dcf490d691aab67071e18ba 0.0s done
+#19 exporting attestation manifest sha256:2b098e8ea1656ca077fe51d07408b5bc4b23525a1bbd9b7f80cfc6c74975fbb1 0.0s done
+#19 exporting manifest list sha256:0d711fb82db0a3fd2c35959e9e666e0210c9368ab37ed64b47055e9c8f63d666 0.0s done
+#19 naming to docker.io/library/cw2-week09-tls13-finalcheck-node-a:latest done
+#19 unpacking to docker.io/library/cw2-week09-tls13-finalcheck-node-a:latest done
+#19 DONE 0.2s
+
+#21 [node-b] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:c9c1d25bad75b1279f3f0cb137dc7924b3d410c980df43e47b6c581af955472a 0.1s done
+#21 exporting config sha256:fb8ba352775c32fa9927690987ae87839dbfdfe92f82a8f342fd027e08c37755 0.0s done
+#21 exporting attestation manifest sha256:a8bd8a1679204e6ff5d137d5f41d83601071f09dc26a51d49164d2c32922f3c1 0.0s done
+#21 exporting manifest list sha256:4a33c0134250dc18fa5fe797f3d3509715b2a9fdacd9fe81c38d0015254f1f06 0.0s done
+#21 naming to docker.io/library/cw2-week09-tls13-finalcheck-node-b:latest done
+#21 unpacking to docker.io/library/cw2-week09-tls13-finalcheck-node-b:latest done
+#21 DONE 0.3s
+
+#22 [node-c] resolving provenance for metadata file
+#22 DONE 0.1s
+
+#23 [node-a] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-b] resolving provenance for metadata file
+#24 DONE 0.1s
+ Image cw2-week09-tls13-finalcheck-node-a Built 
+ Image cw2-week09-tls13-finalcheck-node-b Built 
+ Image cw2-week09-tls13-finalcheck-node-c Built 
+ Network cw2-week09-tls13-finalcheck_peers Creating 
+ Volume cw2-week09-tls13-finalcheck_data-a Creating 
+ Volume cw2-week09-tls13-finalcheck_data-b Creating 
+ Volume cw2-week09-tls13-finalcheck_data-c Creating 
+ Volume cw2-week09-tls13-finalcheck_data-a Created 
+ Volume cw2-week09-tls13-finalcheck_data-b Created 
+ Volume cw2-week09-tls13-finalcheck_data-c Created 
+ Network cw2-week09-tls13-finalcheck_peers Created 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Creating 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Creating 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Creating 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Created 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Created 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Created 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Starting 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Starting 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Starting 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Started 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Started 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Started 
+All three nodes are healthy.
+NAME                                   IMAGE                                COMMAND       SERVICE   CREATED         STATUS                   PORTS
+cw2-week09-tls13-finalcheck-node-a-1   cw2-week09-tls13-finalcheck-node-a   "/app/node"   node-a    8 seconds ago   Up 7 seconds (healthy)   127.0.0.1:18471->8443/tcp
+cw2-week09-tls13-finalcheck-node-b-1   cw2-week09-tls13-finalcheck-node-b   "/app/node"   node-b    8 seconds ago   Up 6 seconds (healthy)   127.0.0.1:18472->8443/tcp
+cw2-week09-tls13-finalcheck-node-c-1   cw2-week09-tls13-finalcheck-node-c   "/app/node"   node-c    8 seconds ago   Up 7 seconds (healthy)   127.0.0.1:18473->8443/tcp
+
+$ Verify HTTPS health and node identities
+Health node-a: HTTP 200 (expected 200)
+{"node_id":"node-a","status":"ok"}
+
+Health node-b: HTTP 200 (expected 200)
+{"node_id":"node-b","status":"ok"}
+
+Health node-c: HTTP 200 (expected 200)
+{"node_id":"node-c","status":"ok"}
+
+
+$ Verify plaintext HTTP is rejected on the HTTPS listener
+Plain HTTP response: HTTP 400 (expected 400)
+Plain HTTP was rejected by the HTTPS listener.
+
+$ Verify the public API rejects an untrusted server certificate
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+Request without the lab CA: rejected by curl (exit 60)
+
+$ Verify missing JWT is rejected
+Unauthenticated file-list request: HTTP 401 (expected 401)
+unauthorized
+
+
+$ Verify reader role cannot upload
+Reader upload: HTTP 403 (expected 403)
+forbidden
+
+
+$ Verify writer role can upload
+Writer upload: HTTP 201 (expected 201)
+{"event_delivery":{"delivered":4,"dropped":0,"duplicate":false},"file":{"name":"w9.txt","size":36,"sha256":"cb2d3301123d2f15631dc3b4ab9ecfa54e935adaa2b1dae547b6065aecc14895","modified_unix":1796990420,"version":1,"writer_id":"node-a"}}
+
+
+$ Verify reader access to protected peer metadata
+Peer list on port 18471: HTTP 200 (expected 200)
+[{"id":"node-b","http_address":"https://node-b:9444","grpc_address":"node-b:9443","status":"online"},{"id":"node-c","http_address":"https://node-c:9444","grpc_address":"node-c:9443","status":"online"}]
+
+Peer list on port 18472: HTTP 200 (expected 200)
+[{"id":"node-a","http_address":"https://node-a:9444","grpc_address":"node-a:9443","status":"online"},{"id":"node-c","http_address":"https://node-c:9444","grpc_address":"node-c:9443","status":"online"}]
+
+Peer list on port 18473: HTTP 200 (expected 200)
+[{"id":"node-a","http_address":"https://node-a:9444","grpc_address":"node-a:9443","status":"online"},{"id":"node-b","http_address":"https://node-b:9444","grpc_address":"node-b:9443","status":"online"}]
+
+
+$ Verify remote metadata request
+Remote file metadata: HTTP 200 (expected 200)
+{"node_id":"node-a","files":[{"name":"w9.txt","size":36,"sha256":"cb2d3301123d2f15631dc3b4ab9ecfa54e935adaa2b1dae547b6065aecc14895","modified_unix":1796990420,"version":1,"writer_id":"node-a"}]}
+
+
+$ Verify the private peer HTTPS port is not published to the host
+Peer HTTPS port 9444 is not published.
+
+$ Create a separate untrusted certificate authority
+Created closed-lab certificates for node-a, node-b, node-c and JWT key. Keep the parent directory private; never commit it.
+
+$ Verify the public API rejects the rogue CA
+Rogue CA rejected: curl exit 60 (untrusted issuer).
+
+$ Verify the public API rejects a hostname mismatch
+curl: (60) SSL: no alternative certificate subject name matches target host name 'wrong-name.test'
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+Hostname mismatch: rejected by curl (exit 60)
+
+$ Verify TLS 1.3 is accepted
+HTTP 200
+
+$ Verify TLS 1.2 is rejected
+curl: (35) TLS connect error: error:0A00042E:SSL routines::tlsv1 alert protocol version
+TLS 1.2 rejected as required.
+
+$ Verify node-a's registered certificate is accepted by node-b
+Peer response: HTTP 200
+Registered node-a peer identity accepted.
+
+$ Verify node-b rejects a connection without a client certificate
+Missing client certificate rejected during TLS handshake (curl exit 56).
+
+$ Verify node-b rejects a client certificate from the rogue CA
+Untrusted client certificate rejected during TLS handshake (curl exit 56).
+
+$ Generate invalid JWT cases
+
+$ Verify valid reader token is accepted
+Valid reader token: HTTP 200 (expected 200)
+[{"name":"w9.txt","size":36,"sha256":"cb2d3301123d2f15631dc3b4ab9ecfa54e935adaa2b1dae547b6065aecc14895","modified_unix":1796990420,"version":1,"writer_id":"node-a"}]
+
+
+$ Verify invalid tokens are rejected
+Forged signature: HTTP 401 (expected 401)
+Expired token: HTTP 401 (expected 401)
+Wrong audience: HTTP 401 (expected 401)
+Wrong issuer: HTTP 401 (expected 401)
+Malformed token: HTTP 401 (expected 401)
+Basic authentication: HTTP 401 (expected 401)
+
+$ Verify required security settings cannot be omitted
+Missing JWT key: node refused to start (exit 2)
+{"time":"2026-12-11T12:00:24.964386094Z","level":"INFO","msg":"configuration: JWT_KEY_FILE is required when SECURITY_MODE=required"}
+PASS: expected configuration error confirmed.
+Missing TLS certificate: node refused to start (exit 2)
+{"time":"2026-12-11T12:00:25.288645636Z","level":"INFO","msg":"configuration: TLS_CERT_FILE is required when SECURITY_MODE=required"}
+PASS: expected configuration error confirmed.
+Missing TLS private key: node refused to start (exit 2)
+{"time":"2026-12-11T12:00:25.612870761Z","level":"INFO","msg":"configuration: TLS_KEY_FILE is required when SECURITY_MODE=required"}
+PASS: expected configuration error confirmed.
+Missing CA: node refused to start (exit 2)
+{"time":"2026-12-11T12:00:25.908729011Z","level":"INFO","msg":"configuration: CA_FILE is required when SECURITY_MODE=required"}
+PASS: expected configuration error confirmed.
+Missing JWT issuer: node refused to start (exit 2)
+{"time":"2026-12-11T12:00:26.208840094Z","level":"INFO","msg":"configuration: JWT_ISSUER is required when SECURITY_MODE=required"}
+PASS: expected configuration error confirmed.
+Missing JWT audience: node refused to start (exit 2)
+{"time":"2026-12-11T12:00:26.497076678Z","level":"INFO","msg":"configuration: JWT_AUDIENCE is required when SECURITY_MODE=required"}
+PASS: expected configuration error confirmed.
+
+$ Verify container logs do not contain tokens or private keys
+No matching credential material found in container logs.
+
+$ Stop the isolated Week 9 services without deleting volumes
+ Container cw2-week09-tls13-finalcheck-node-c-1 Stopping 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Stopping 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Stopping 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Stopped 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Stopped 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Stopped 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Stopping 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Stopping 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Stopping 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Stopped 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Removing 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Stopped 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Removing 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Stopped 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Removing 
+ Container cw2-week09-tls13-finalcheck-node-b-1 Removed 
+ Container cw2-week09-tls13-finalcheck-node-a-1 Removed 
+ Container cw2-week09-tls13-finalcheck-node-c-1 Removed 
+ Network cw2-week09-tls13-finalcheck_peers Removing 
+ Network cw2-week09-tls13-finalcheck_peers Removed 
+
+Week 9 secure deployment checks completed.
+The Week 9 Docker project was stopped and removed without deleting volumes.
+Keep secrets-renewed/ private and out of Git and submission archives.

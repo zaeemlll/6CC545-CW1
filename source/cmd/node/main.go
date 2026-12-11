@@ -7,12 +7,14 @@ import (
 	"example.edu/6cc545/cw1/internal/config"
 	"flag"
 	"log"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	c, e := config.Parse(os.Args[1:], os.Stderr)
 	if errors.Is(e, flag.ErrHelp) {
 		return

@@ -1,0 +1,53 @@
+Date: 2026-12-10T00:17:19Z
+Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+WARNING: uncommitted changes outside evidence:
+ M compose.secure.yaml
+ M compose.yaml
+ D docs/cw2-architecture.jpeg
+ M docs/test-results.txt
+ M docs/threat-model.md
+ M evidence/final-integration/cw2-evidence-record.md
+ D evidence/final-integration/evidence-record.md
+ M evidence/week08/docker-environment.md
+ M evidence/week08/evidence-record.md
+ M implementation-log.md
+ M scripts/final-acceptance.sh
+ M scripts/week08-compose-check.sh
+ M scripts/week09-security-check.sh
+ M scripts/week10-conflict-check.sh
+ M source/cmd/devcert/main.go
+ M source/cmd/devcert/main_test.go
+ M source/internal/app/reconcile.go
+ M source/internal/app/stage.go
+ M source/internal/events/bridge.go
+ M source/internal/httpapi/peer_membership.go
+ M source/internal/peerfiles/client.go
+ M source/internal/peerfiles/client_test.go
+ M source/internal/storage/version_store.go
+ M source/internal/syncstate/plan.go
+ M source/internal/syncstate/plan_test.go
+?? docs/cw2-architecture.png
+?? evidence/final/
+?? evidence/week08/compose-run.txt
+?? evidence/week09/compose-secure-partial-failed.txt
+?? evidence/week09/compose-secure-peer-host-failed.txt
+?? evidence/week09/compose-secure-preflight-failed.txt
+?? evidence/week09/compose-secure-remote-failed.txt
+?? evidence/week09/compose-secure-run.txt
+?? evidence/week09/compose-secure-tls-failed.txt
+?? evidence/week10/conflict-run-port-collision.txt
+?? evidence/week10/conflict-run-previous.txt
+?? evidence/week10/conflict-run-rerun.txt
+?? source/internal/app/name_lock.go
+?? source/internal/app/name_lock_test.go
+?? source/internal/app/state_migration.go
+?? source/internal/storage/quarantine.go
+?? source/internal/storage/quarantine_test.go
+
+$ Check isolated cw2-conflict-port18541 project before using it
+FAILED: cw2-conflict-port18541 resources already exist.
+Nothing has been deleted. Inspect these resources before continuing:
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+DRIVER    VOLUME NAME
+local     cw2-conflict-port18541_data-b
+NETWORK ID   NAME      DRIVER    SCOPE

@@ -30,7 +30,7 @@ The following commands and checks are recorded in the Week 9 evidence.
 
 **HTTPS health check:**
 
-- `curl --cacert secrets/ca.crt -i https://localhost:8441/healthz`
+- `curl --cacert secrets-renewed/ca.crt -i https://localhost:8441/healthz`
 
 **Automated Go verification:**
 
@@ -142,3 +142,35 @@ The Week 9 unit tests for file transfer did not establish that a complete live f
 I consulted the supplied Week 9 coursework integration guide and related project materials.
 
 ChatGPT assisted with explanations. I ran the commands and checked the reported results.
+
+## Post-tag TLS 1.3 and security verification — 11 December 2026
+
+This verification was completed after the historical `week09` tag. It
+used the uncommitted working tree based on commit
+`ec602d6c3102edc22dcefbe15561f7977ce623cf`. It is additional evidence
+and does not change the historical Week 9 commit.
+
+**Command actually executed:**
+
+`CW2_WEEK09_TRANSCRIPT=evidence/week09/compose-secure-tls13-finalcheck-20261211.txt bash scripts/week09-security-check.sh`
+
+**Transcript:** `evidence/week09/compose-secure-tls13-finalcheck-20261211.txt`
+
+**Observed results:**
+
+- All three secure nodes became healthy.
+- HTTPS health checks returned HTTP 200. Plain HTTP requests were rejected.
+- The public API rejected an untrusted server CA.
+- TLS 1.3 connections succeeded; connections forced to TLS 1.2 were rejected.
+- The private peer listener rejected missing client certificates, untrusted CA certificates and hostname mismatches.
+- A registered peer client certificate was accepted.
+- Missing, forged, expired, wrong-audience, wrong-issuer and malformed JWTs were rejected. Basic authentication was also rejected.
+- A reader token was denied write access. A writer token successfully uploaded a file; the response reported four deliveries and zero drops.
+- Remote peer metadata requests succeeded.
+- Missing required JWT and TLS configuration prevented node startup with the expected configuration errors.
+- The log check found no matching credential material.
+- The test containers and network were removed without deleting persistent data volumes.
+
+These results verify the TLS 1.3 minimum and additional security checks in
+the tested working-tree state. They must not be attributed to the historical
+`week09` tag.

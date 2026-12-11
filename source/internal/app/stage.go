@@ -26,6 +26,7 @@ import (
 	"example.edu/6cc545/cw1/internal/ipc"
 	"example.edu/6cc545/cw1/internal/membership"
 	"example.edu/6cc545/cw1/internal/model"
+	"example.edu/6cc545/cw1/internal/observability"
 	"example.edu/6cc545/cw1/internal/state"
 	"example.edu/6cc545/cw1/internal/storage"
 )
@@ -94,6 +95,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 	status := state.NewStatus()
 	registry := state.NewRegistry()
 	inbox := state.NewInbox()
+	counters := &observability.Counters{}
 
 	for _, seed := range c.PeerSeeds {
 		peer, err := peerFromSeed(seed)
@@ -187,7 +189,27 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		dataDir = filepath.Join("data", c.ID)
 	}
 
-	store, err := storage.New(dataDir, maxStoredFileBytes)
+	storeRoot := dataDir
+	stateDir := ""
+	if c.SecurityMode == "required" {
+		storeRoot = filepath.Join(dataDir, "files")
+		stateDir = filepath.Join(dataDir, "state")
+
+		if err := migrateLegacySecureState(dataDir); err != nil {
+			if tcpListener != nil {
+				_ = tcpListener.Close()
+			}
+			if udpConn != nil {
+				_ = udpConn.Close()
+			}
+			if grpcListener != nil {
+				_ = grpcListener.Close()
+			}
+			return nil, fmt.Errorf("migrate persistent secure state: %w", err)
+		}
+	}
+
+	store, err := storage.New(storeRoot, maxStoredFileBytes)
 	if err != nil {
 		if tcpListener != nil {
 			_ = tcpListener.Close()
@@ -203,7 +225,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 
 	// Enable durable file versioning for secure CW2 nodes before recovery.
 	if c.SecurityMode == "required" {
-		if err := store.EnableVersioning(c.ID); err != nil {
+		if err := store.EnableVersioningAt(c.ID, stateDir); err != nil {
 			if tcpListener != nil {
 				_ = tcpListener.Close()
 			}
@@ -236,7 +258,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		membershipTable, err = membership.NewPersistent(
 			128,
 			4*time.Second,
-			filepath.Join(dataDir, ".cw2-state", "membership.json"),
+			filepath.Join(stateDir, "watermarks.json"),
 		)
 		if err != nil {
 			if tcpListener != nil {
@@ -328,6 +350,24 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		return nil, fmt.Errorf("create forwarding subscription: %w", err)
 	}
 
+	reconcileSub, err := eventBus.Subscribe("file.added")
+	if err != nil {
+		auditSub.Cancel()
+		metricsSub.Cancel()
+		forwardSub.Cancel()
+		_ = eventBus.Close()
+		if tcpListener != nil {
+			_ = tcpListener.Close()
+		}
+		if udpConn != nil {
+			_ = udpConn.Close()
+		}
+		if grpcListener != nil {
+			_ = grpcListener.Close()
+		}
+		return nil, fmt.Errorf("create reconciliation subscription: %w", err)
+	}
+
 	mux.HandleFunc("/v1/status", httpapi.StatusResource(status))
 	mux.HandleFunc("/v1/peers", httpapi.Peers(registry))
 	mux.HandleFunc("/v1/files", httpapi.StoredFiles(store))
@@ -335,8 +375,10 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 	mux.HandleFunc("/v1/messages", httpapi.Messages(inbox))
 	mux.HandleFunc("/v1/remote-files", httpapi.RemoteFiles(registry, c.ID, c.Timeout, c))
 	mux.HandleFunc("/v1/events", httpapi.Events(eventBus))
+	mux.HandleFunc("/v1/diagnostics", httpapi.Diagnostics(c.ID, store, registry, membershipTable, counters))
 
 	runCtx, cancel := context.WithCancel(ctx)
+	reconcileQueue := make(chan struct{}, 1)
 
 	var peerHTTPListener net.Listener
 	var peerHTTPServer *http.Server
@@ -356,6 +398,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 			auditSub.Cancel()
 			metricsSub.Cancel()
 			forwardSub.Cancel()
+			reconcileSub.Cancel()
 			_ = eventBus.Close()
 			if tcpListener != nil {
 				_ = tcpListener.Close()
@@ -375,6 +418,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 			auditSub.Cancel()
 			metricsSub.Cancel()
 			forwardSub.Cancel()
+			reconcileSub.Cancel()
 			_ = eventBus.Close()
 			if tcpListener != nil {
 				_ = tcpListener.Close()
@@ -390,7 +434,12 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 
 		peerMux := http.NewServeMux()
 		peerMux.HandleFunc("/v1/peer/announce", httpapi.PeerAnnounce(eventBus, registry))
-		peerMux.HandleFunc("/v1/peer/membership", httpapi.PeerMembership(membershipTable, registry))
+		peerMux.HandleFunc("/v1/peer/membership", httpapi.PeerMembership(
+			membershipTable,
+			registry,
+			func() { enqueueReconciliation(reconcileQueue) },
+			counters.MembershipAccepted,
+		))
 		peerMux.HandleFunc("/v1/peer/files/", httpapi.PeerFiles(store, registry, maxStoredFileBytes))
 
 		peerHTTPServer = &http.Server{
@@ -419,7 +468,9 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 				case <-runCtx.Done():
 					return
 				case now := <-ticker.C:
-					for _, peerID := range membershipTable.Expire(now) {
+					expired := membershipTable.Expire(now)
+					counters.MembershipExpired(len(expired))
+					for _, peerID := range expired {
 						if err := registry.SetStatus(peerID, "offline"); err != nil {
 							log.Printf("membership expiry status update failed for peer %s: %v", peerID, err)
 						}
@@ -450,15 +501,37 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			runReconciliation(
+			runReconciliationWithCounters(
 				runCtx,
 				c,
 				store,
 				registry,
 				membershipTable,
 				grpcJWTValidator,
+				counters,
+				reconcileQueue,
 			)
 		}()
+
+		// File additions trigger bounded, coalesced reconciliation work.
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer reconcileSub.Cancel()
+			for {
+				select {
+				case <-runCtx.Done():
+					return
+				case _, ok := <-reconcileSub.C:
+					if !ok {
+						return
+					}
+					enqueueReconciliation(reconcileQueue)
+				}
+			}
+		}()
+	} else {
+		reconcileSub.Cancel()
 	}
 
 	// Both subscribers have their own queue and receive each matching event.
@@ -499,6 +572,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 					return
 				}
 				count++
+				counters.EventReceived()
 				log.Printf("event metrics kind=%s total=%d", event.Kind, count)
 			}
 		}

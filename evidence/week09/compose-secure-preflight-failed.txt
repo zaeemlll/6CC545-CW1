@@ -1,0 +1,11 @@
+Week 9 secure deployment verification
+Date: 2026-12-09T23:28:07Z
+Commit: ec602d6c3102edc22dcefbe15561f7977ce623cf
+Host ports: 18461, 18462, 18463
+
+$ Check Docker Compose and Go
+Docker Compose version v5.8.1
+go1.27.1
+
+$ Refuse to overwrite existing Week 9 Docker resources
+FAILED: secrets-renewed already exists. This script will not overwrite it.

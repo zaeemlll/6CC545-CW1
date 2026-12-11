@@ -1,6 +1,7 @@
 package ipc
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"example.edu/6cc545/cw1/internal/config"
@@ -97,9 +98,24 @@ func ServeTCP(ctx context.Context, ln net.Listener, id string, timeout time.Dura
 			defer func() { <-sem }()
 			defer c.Close()
 
+			firstByteTimeout := 250 * time.Millisecond
+			if timeout < firstByteTimeout {
+				firstByteTimeout = timeout
+			}
+			firstByteDeadline := time.Now().Add(firstByteTimeout)
+			if contextDeadline, ok := ctx.Deadline(); ok && contextDeadline.Before(firstByteDeadline) {
+				firstByteDeadline = contextDeadline
+			}
+
+			_ = c.SetReadDeadline(firstByteDeadline)
+			first := make([]byte, 1)
+			if _, err := io.ReadFull(c, first); err != nil {
+				return
+			}
+
 			_ = c.SetDeadline(deadline(ctx, timeout))
 
-			data, err := ReadFrame(c)
+			data, err := ReadFrame(io.MultiReader(bytes.NewReader(first), c))
 			if err != nil {
 				return
 			}

@@ -21,8 +21,9 @@ import (
 
 func main() {
 	out := flag.String("out", "../secrets", "new private output directory")
+	caName := flag.String("ca-name", "CW2 local teaching CA", "certificate authority common name")
 	flag.Parse()
-	if e := generate(*out); e != nil {
+	if e := generate(*out, *caName); e != nil {
 		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)
 	}
@@ -41,7 +42,7 @@ func serial() (*big.Int, error) {
 func writePEM(path, kind string, b []byte, mode os.FileMode) error {
 	return os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: kind, Bytes: b}), mode)
 }
-func generate(out string) error {
+func generate(out, caName string) error {
 	if _, e := os.Lstat(out); e == nil {
 		return fmt.Errorf("refusing to overwrite %s; choose a new directory", out)
 	} else if !os.IsNotExist(e) {
@@ -62,7 +63,7 @@ func generate(out string) error {
 		return e
 	}
 	now := time.Now()
-	ca := &x509.Certificate{SerialNumber: n, Subject: pkix.Name{CommonName: "CW2 local teaching CA"}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(7 * 24 * time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageCRLSign}
+	ca := &x509.Certificate{SerialNumber: n, Subject: pkix.Name{CommonName: caName}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(7 * 24 * time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageCRLSign}
 	raw, e := x509.CreateCertificate(rand.Reader, ca, ca, &key.PublicKey, key)
 	if e != nil {
 		return e

@@ -429,3 +429,105 @@ func TestCancellationDuringWriteCleansTemporaryFile(t *testing.T) {
 		t.Fatalf("temporary file leaked after cancellation: %v", entries)
 	}
 }
+
+func TestEightWritersAndEightReadersConsistentStorage(t *testing.T) {
+	store, err := New(t.TempDir(), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	initial := []byte("initial committed content")
+	if _, err := store.Put(context.Background(), "stress.txt",
+		bytes.NewReader(initial), int64(len(initial)), digest(initial)); err != nil {
+		t.Fatal(err)
+	}
+
+	const (
+		writers          = 8
+		replacementsEach = 20
+		readers          = 8
+		readsEach        = 50
+	)
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+
+	for writer := 0; writer < writers; writer++ {
+		wg.Add(1)
+		go func(writer int) {
+			defer wg.Done()
+			<-start
+
+			for replacement := 0; replacement < replacementsEach; replacement++ {
+				body := []byte(fmt.Sprintf("writer-%02d-replacement-%02d", writer, replacement))
+				if _, err := store.Put(context.Background(), "stress.txt",
+					bytes.NewReader(body), int64(len(body)), digest(body)); err != nil {
+					t.Errorf("writer %d replacement %d: %v", writer, replacement, err)
+					return
+				}
+			}
+		}(writer)
+	}
+
+	for readerID := 0; readerID < readers; readerID++ {
+		wg.Add(1)
+		go func(readerID int) {
+			defer wg.Done()
+			<-start
+
+			for readNumber := 0; readNumber < readsEach; readNumber++ {
+				reader, metadata, err := store.Open("stress.txt")
+				if err != nil {
+					t.Errorf("reader %d read %d: Open: %v", readerID, readNumber, err)
+					return
+				}
+
+				body, readErr := io.ReadAll(reader)
+				closeErr := reader.Close()
+				if readErr != nil {
+					t.Errorf("reader %d read %d: Read: %v", readerID, readNumber, readErr)
+					return
+				}
+				if closeErr != nil {
+					t.Errorf("reader %d read %d: Close: %v", readerID, readNumber, closeErr)
+					return
+				}
+
+				if metadata.Name != "stress.txt" ||
+					metadata.Size != int64(len(body)) ||
+					metadata.SHA256 != digest(body) {
+					t.Errorf("reader %d read %d: content and metadata do not match",
+						readerID, readNumber)
+					return
+				}
+			}
+		}(readerID)
+	}
+
+	close(start)
+	wg.Wait()
+
+	files, err := store.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 || files[0].Name != "stress.txt" {
+		t.Fatalf("unexpected final snapshot: %+v", files)
+	}
+
+	reader, metadata, err := store.Open("stress.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	finalBody, readErr := io.ReadAll(reader)
+	closeErr := reader.Close()
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if metadata.Size != int64(len(finalBody)) || metadata.SHA256 != digest(finalBody) {
+		t.Fatal("final content and metadata do not match")
+	}
+}

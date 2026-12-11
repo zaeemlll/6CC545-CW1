@@ -365,6 +365,35 @@ The following limitations describe the implementation at the Week 6 checkpoint. 
 - At this checkpoint, `file.added` events were published for files in the seed catalogue during application startup. A new file-registration operation did not automatically publish the event. File storage and transfer were addressed in later work.
 - Durable peer reconciliation is not implemented at this checkpoint.
 
+## Supplementary event-bus verification — 11 December 2026
+
+A later verification was run against the working tree based on commit
+`ec602d6c3102edc22dcefbe15561f7977ce623cf`. It is supplementary evidence
+and does not change the original `week06` tag or claim that these tests
+were run at the original Week 6 checkpoint.
+
+The following acceptance tests passed, both normally and with the Go
+race detector:
+
+- `TestTwoSubscribersAndTopics`
+- `TestSlowSubscriberDropsNewest`
+- `TestCancelAndCloseAreIdempotent`
+- `TestPublishCancelCloseConcurrent`
+- `TestBufferedEventsDrainAfterCancelAndClose`
+- `TestTwentyEventsFastAndSlowSubscribers`
+
+The slow-subscriber test and the twenty-event fast/slow subscriber test
+passed. The latter verifies that the fast subscribers received all 20
+events while the slow subscriber received 4 and dropped 16. Cancellation,
+shutdown and buffered-event draining tests also passed.
+
+The actual command output and Go environment are retained in
+`evidence/week06/event-bus-supplementary-2026-12-11.txt`.
+
+This was automated supplementary verification, not a separate live
+two-subscriber demonstration. It does not replace the historical
+Week 6 evidence or establish durable event delivery.
+
 ## Sources and AI-use disclosure
 
 I consulted the supplied Week 6 workbook, Week 6 task instructions, final integration guidance, Go documentation on channels and concurrency, and the existing CW1 application.
