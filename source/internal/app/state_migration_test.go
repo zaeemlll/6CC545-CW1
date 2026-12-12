@@ -199,3 +199,63 @@ func TestMigrateMembershipStateMergesAndLoads(t *testing.T) {
 		t.Fatalf("second migration failed: %v", err)
 	}
 }
+
+func TestMigrateLegacySecureStateMergesVersionManifest(t *testing.T) {
+	dataDir := t.TempDir()
+	legacyDir := filepath.Join(dataDir, "files", ".cw2-state")
+	stateDir := filepath.Join(dataDir, "state")
+
+	legacy := []byte(`{"format":1,"clock":7,"files":[{"name":"old.txt","size":3,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version":7,"writer_id":"node-a"}]}`)
+	current := []byte(`{"format":1,"clock":8,"files":[{"name":"new.txt","size":3,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","version":8,"writer_id":"node-a"}]}`)
+
+	writeMigrationFixture(t, filepath.Join(legacyDir, "files.json"), legacy)
+	writeMigrationFixture(t, filepath.Join(stateDir, "files.json"), current)
+
+	if err := migrateLegacySecureState(dataDir); err != nil {
+		t.Fatalf("migration failed: %v", err)
+	}
+
+	data, err := os.ReadFile(filepath.Join(stateDir, "files.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	manifest, files, err := decodeMigratedVersionManifest(data, maxMigratedVersionStateBytes)
+	if err != nil {
+		t.Fatalf("merged manifest is invalid: %v", err)
+	}
+	if manifest.Clock != 8 {
+		t.Fatalf("clock = %d, want 8", manifest.Clock)
+	}
+	if len(files) != 2 {
+		t.Fatalf("file count = %d, want 2", len(files))
+	}
+	if files["old.txt"].Version != 7 || files["new.txt"].Version != 8 {
+		t.Fatalf("merged files do not contain both versions: %+v", files)
+	}
+}
+
+func TestMigrateLegacySecureStateRejectsVersionEquivocation(t *testing.T) {
+	dataDir := t.TempDir()
+	legacyDir := filepath.Join(dataDir, "files", ".cw2-state")
+	stateDir := filepath.Join(dataDir, "state")
+
+	legacy := []byte(`{"format":1,"clock":5,"files":[{"name":"same.txt","size":3,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version":5,"writer_id":"node-a"}]}`)
+	current := []byte(`{"format":1,"clock":5,"files":[{"name":"same.txt","size":3,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","version":5,"writer_id":"node-a"}]}`)
+
+	writeMigrationFixture(t, filepath.Join(legacyDir, "files.json"), legacy)
+	writeMigrationFixture(t, filepath.Join(stateDir, "files.json"), current)
+
+	err := migrateLegacySecureState(dataDir)
+	if err == nil || !strings.Contains(err.Error(), "equivocation") {
+		t.Fatalf("expected version equivocation error, got %v", err)
+	}
+
+	got, readErr := os.ReadFile(filepath.Join(stateDir, "files.json"))
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if string(got) != string(current) {
+		t.Fatal("existing destination manifest was changed after equivocation")
+	}
+}

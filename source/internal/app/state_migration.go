@@ -84,8 +84,14 @@ func migrateLegacySecureState(dataDir string) error {
 			return fmt.Errorf("read legacy state %s: %w", item.oldName, err)
 		}
 
-		if err := installMigratedState(destination, data, item.maxSize); err != nil {
-			return fmt.Errorf("migrate state %s: %w", item.oldName, err)
+		var migrateErr error
+		if item.oldName == "files.json" {
+			migrateErr = migrateVersionManifestState(source, destination, item.maxSize)
+		} else {
+			migrateErr = installMigratedState(destination, data, item.maxSize)
+		}
+		if migrateErr != nil {
+			return fmt.Errorf("migrate state %s: %w", item.oldName, migrateErr)
 		}
 	}
 
